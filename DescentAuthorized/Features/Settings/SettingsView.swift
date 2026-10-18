@@ -382,7 +382,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("graphicsQualityPicker")
-                    Text("낮음은 배경 질감과 그림자를 줄이고, 높음은 세부 표현을 살립니다. 배경 질감은 현재 9층에 적용되며 다음 공간 로딩부터 바뀝니다.")
+                    Text("낮음은 배경 질감과 그림자를 줄이고, 높음은 세부 표현을 살립니다. 공간과 캐릭터의 세부 표현은 다음 공간을 불러올 때 적용됩니다.")
                         .font(.caption).foregroundStyle(SettingsPalette.secondary)
                 }
                 .padding(16)
