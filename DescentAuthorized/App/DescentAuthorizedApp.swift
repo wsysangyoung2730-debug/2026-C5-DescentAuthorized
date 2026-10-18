@@ -93,6 +93,7 @@ struct DescentAuthorizedApp: App {
                     )
                 }
                 .onChange(of: scenePhase) { _, phase in
+                    if !isFloor9Preview { gameCenter.setApplicationActive(phase == .active) }
                     if phase == .active {
                         LandscapeOrientationController.requestLandscape()
                     } else if phase == .inactive || phase == .background {

@@ -494,6 +494,19 @@ struct SettingsView: View {
                         .foregroundStyle(Color.red.opacity(0.82))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(20)
+                    if gameCenter.isAuthenticated {
+                        Button {
+                            gameFeedback.playInterface(.select, settings: appSettings.settings)
+                            gameCenter.retryPendingAchievements()
+                        } label: {
+                            Label("업적 동기화 다시 시도", systemImage: "arrow.clockwise")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .padding(.horizontal, 20)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(SettingsPalette.magicBright)
+                        .padding(.bottom, 12)
+                    }
                 }
             }
         }
