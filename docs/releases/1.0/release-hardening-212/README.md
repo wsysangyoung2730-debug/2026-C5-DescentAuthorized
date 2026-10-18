@@ -1,19 +1,19 @@
 # 최신 버전 출시 보완 · #212–#215
 
-최종 정리일: **2026-10-18**. 원격 최신 `main @ 35fe1a1`에서 시작했으며, 10월 18일 원격 main/develop에도 추가 변경이 없음을 확인했다. 이전 #208 점검 이후 추가된 엔딩과 보스방 카메라를 포함한 코드가 기준이다.
+최종 정리일: **2026-10-19**. 최초 점검은 원격 `main @ 35fe1a1`에서 시작했다. 이전 #208 이후 추가된 엔딩과 보스방 카메라도 포함한다. 10월 18일 정리분은 사용자 요청으로 원격에 푸시하고 `develop @ f10d56a`에 병합했다. 이번 재개는 그 develop에서 이어졌다.
 
 **코드 보완과 로컬 검증 결과이며, App Store 제출 준비 완료를 뜻하지 않는다.** 지원 URL은 사용자 요청대로 마지막 제작 항목으로 유보했다. 공개 개인정보처리방침 URL, 실물 iPad 및 App Store Connect 확인은 별도 남은 작업이다.
 
 ## 수정 범위와 브랜치
 
-하나의 이슈에 하나의 브랜치를 사용한다. 다음 브랜치는 앞 브랜치를 포함하는 누적 구조이며, 최종 후보는 `fix/#215-full-release-achievements`다. main/develop 병합과 원격 푸시는 이번 마무리에서 하지 않았다.
+하나의 이슈에 하나의 브랜치를 사용한다. 이번에는 기존 #214 브랜치에서 창 보완·직접 조작 기록, 기존 #215에서 업적 재시도, 기존 #212에서 공개 정책 파일을 순서대로 추가했다. 현재 누적 로컬 후보는 `fix/#212-release-privacy-metadata`이며 앱 코드 기준은 `df61ae7`이다. 새로 추가한 커밋은 아직 푸시·병합하지 않았고, 원격 develop은 이전 정리분 `f10d56a`를 포함한다. main은 `35fe1a1`을 유지한다.
 
 | 이슈 | 브랜치 | 주요 변경 커밋 |
 | --- | --- | --- |
-| [#212](https://github.com/wsysangyoung2730-debug/2026-C5-DescentAuthorized/issues/212) | `fix/#212-release-privacy-metadata` | `e02ba7a`, `233203b` |
+| [#212](https://github.com/wsysangyoung2730-debug/2026-C5-DescentAuthorized/issues/212) | `fix/#212-release-privacy-metadata` | `e02ba7a`, `233203b`; 공개 정책 초안 `fe0a3d5` |
 | [#213](https://github.com/wsysangyoung2730-debug/2026-C5-DescentAuthorized/issues/213) | `fix/#213-save-recovery-safety` | `234a7cd`, `96c779a` |
-| [#214](https://github.com/wsysangyoung2730-debug/2026-C5-DescentAuthorized/issues/214) | `fix/#214-ipad-window-accessibility` | `4ad3c83`, `0d6f88e`, `932706b`, `b253838` |
-| [#215](https://github.com/wsysangyoung2730-debug/2026-C5-DescentAuthorized/issues/215) | `fix/#215-full-release-achievements` | `2da4c59`, `b7cb73b`; #214 보완 병합 `d7f474f` |
+| [#214](https://github.com/wsysangyoung2730-debug/2026-C5-DescentAuthorized/issues/214) | `fix/#214-ipad-window-accessibility` | `4ad3c83`, `0d6f88e`, `932706b`, `b253838`; 재개 보완 `d4dbe2a`, `d97cc51`, `a97771f` |
+| [#215](https://github.com/wsysangyoung2730-debug/2026-C5-DescentAuthorized/issues/215) | `fix/#215-full-release-achievements` | `2da4c59`, `b7cb73b`; 재시도 `9a5e75d`, `df61ae7`, 검증 `7cc5206` |
 
 ### #212 개인정보·언어
 
@@ -44,7 +44,17 @@
 - 예전 원장의 잘못 대기 중인 데모 100%를 새 규칙으로 재계산한다. 이미 서버에 지급된 업적은 취소할 수 없으므로 보존하며, 실제 서버 검증은 별도다.
 - 자세한 등록 조건은 [Game Center 문서](../../../GAME_CENTER_SETUP.md)에 있다.
 
-## 검증 결과와 범위
+## 2026-10-19 재개 결과
+
+- 공개용 [개인정보처리방침 HTML](../../../privacy/index.html)을 작성했다. 앱의 4개 설명 문단과 내용 일치, 한국어·모바일 viewport·외부 스크립트/리소스 없음·링크 2개를 정적 확인했다. 게시 위치 답변을 기다리며 아직 URL을 앱이나 스토어에 연결하지 않았다. 로컬 URL 브라우저 정책으로 웹 렌더링은 미검증이다.
+- 그래픽 설정의 잘못된 9층 한정 문구를 정정하고, 작은 창에서 일시정지 패널을 벗어나던 최소 크기·고정 열·스크롤 문제를 보완했다.
+- Game Center의 앱 복귀·네트워크 복귀·수동 재시도를 추가했다. 보고 중 재시도 요청을 보존하고 늦은 응답은 원래 계정에만 적용하며, 실패 자체로 무한 재시도하지 않는다.
+- **코어 272개 테스트 통과, 실패 0개**. 신규 7개는 보고 실패 후 재실행, 처리 중 재연결, 계정 전환·로그아웃, 중복 응답, 전송 중 새 진행 및 빈 계정을 검증한다. [로그](evidence/2026-10-19/core-tests.log).
+- 이전 Release 앱 `d7f474f`로 설정의 세로→가로 전환·개인정보 접근·동작 줄이기 저장 유지, 새 게임 확인창 표시·취소 시 파일 보존·승인 후 오프닝 진입을 직접 확인했다. [실측 및 화면](evidence/2026-10-19/manual-checks.md).
+- **최신 앱 코드 `df61ae7`의 arm64 시뮬레이터 Release 빌드 성공**, 실제 번들 설정 8개 검사 통과. [빌드 기록](evidence/2026-10-19/build-summary.txt). 전용 QA 기기에 새 빌드를 설치하고 [홈 표시](evidence/2026-10-19/final-release-home.png)를 확인했다. 최종 홈에서도 AX 조회가 시간 초과하여 버튼 조작 검증으로 확대하지 않는다. 이번 추가분의 기기 아카이브·배포 서명·TestFlight는 수행하지 않았다.
+- 새 일시정지 패널의 작은 창 실제 표시, 전투 회전·복귀, VoiceOver, Game Center 실제 서버 보고는 미확인이다. 3D 장면에서 Device Hub 조작이 반복 시간 초과하여 코드 검사와 직접 검증을 구분한다.
+
+## 2026-10-18 검증 결과와 범위
 
 환경: Xcode 27.0 (`27A266a`), iOS SDK 27.0, 최저 배포 iPadOS 18.0. 코어는 Xcode 도구 체인의 Swift Package 테스트로 검사했다.
 
@@ -60,7 +70,7 @@
 | 손상된 저장 복구 | 전용 컨테이너에 `saveVersion:999` 테스트 파일을 넣고 재실행. 충돌 없이 원본 보존 안내 표시. [화면](evidence/invalid-save-recovery.png) |
 | 원본 보존 | 재실행 전후 테스트 파일 SHA-256 동일: `3f4467f24f629d7a0b4c78925972076f94f487e0de75cf8fd8927b296966f1e3` |
 
-화면 제어 도구가 Device Hub 연결에서 시간 초과하여 **새 게임 확인창의 확인·취소, 설정 내부 조작, 전투 중 회전·크기 변경을 실제로 눌러 확인하지 못했다.** 해당 동작은 코드 검토·빌드와 직접 조작 검증을 구분한다. 세로 홈 캡처는 `b7cb73b`, 복구 안내 캡처는 최종 누적 코드 `d7f474f`의 시뮬레이터 Release 앱에서 얻었다. 기기·시뮬레이터 번들 모두 [메타데이터 검사](validate_bundle.py) 8개 항목을 통과했다. 최종 빌드의 실행 확인은 빌드 요약에도 기록했다. 기존 사용자 플레이 데이터는 변경하지 않았다.
+10월 18일에는 Device Hub 연결 시간 초과로 새 게임 확인창·설정·전투 회전의 직접 조작을 마치지 못했다. 10월 19일 추가로 확인한 범위는 위 재개 결과를 따른다. 해당 동작은 코드 검토·빌드와 직접 조작 검증을 구분한다. 세로 홈 캡처는 `b7cb73b`, 복구 안내 캡처는 최종 누적 코드 `d7f474f`의 시뮬레이터 Release 앱에서 얻었다. 기기·시뮬레이터 번들 모두 [메타데이터 검사](validate_bundle.py) 8개 항목을 통과했다. 최종 빌드의 실행 확인은 빌드 요약에도 기록했다. 기존 사용자 플레이 데이터는 변경하지 않았다.
 
 ## 남겨둔 출시 전 작업
 
@@ -78,8 +88,8 @@
 - [TN3192 iPad 전체 화면 호환성 변경](https://developer.apple.com/documentation/technotes/tn3192-migrating-your-app-from-the-deprecated-uirequiresfullscreen-key).
 - [빌드 크기 제한](https://developer.apple.com/help/app-store-connect/reference/app-uploads/maximum-build-file-sizes/). 검사된 크기는 서명 전 비압축 앱이며, IPA 다운로드·앱 슬라이싱 크기가 아니다.
 
-## 재개 시점 메모 · 2026-10-18
+## 이전 중단 시점 메모 · 2026-10-18 (후속 푸시·병합 전 기록)
 
-사용자 요청으로 여기까지 정리 후 작업 대기. 앱 소스 최종 누적 기준은 `d7f474f`이며 이후 커밋은 검증 문서와 증거 정리다. #212~#215 이슈는 같은 양식으로 수정·검증·미확인 사항을 반영했으며, 외부 확인과 직접 UI 조작이 남아 있으므로 열어 두었다. 원격 푸시 및 main/develop 병합은 하지 않았다.
+사용자 요청으로 여기까지 정리 후 작업 대기. 앱 소스 최종 누적 기준은 `d7f474f`이며 이후 커밋은 검증 문서와 증거 정리다. #212~#215 이슈는 같은 양식으로 수정·검증·미확인 사항을 반영했으며, 외부 확인과 직접 UI 조작이 남아 있으므로 열어 두었다. 당시에는 원격 푸시와 main/develop 병합 전이었다. 이후 사용자 요청으로 원격 푸시 및 develop `f10d56a` 병합을 완료했다.
 
 다음 재개 시 우선 확인할 것은 새 게임 확인/취소, 설정 내 개인정보 안내, 실제 전투 중 회전·작은 창·복귀, Game Center 실제 보고다. 기존 자동 테스트 265개와 Release 아카이브·번들 검사 결과는 이 폴더에 보존했다. 새 변경이 없다면 자동 테스트 전체를 반복하기보다 미확인 직접 조작 항목부터 확인한다.
