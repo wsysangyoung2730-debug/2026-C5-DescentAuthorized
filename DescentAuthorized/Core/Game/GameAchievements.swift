@@ -168,3 +168,59 @@ struct GameAchievementTracker: Sendable {
         return false
     }
 }
+
+/// Serializes reports without losing a retry requested while GameKit is still responding.
+/// Only the durable ledger is persisted; an interrupted batch is retried after relaunch.
+struct GameAchievementReportQueue {
+    struct Batch: Equatable, Sendable {
+        let id = UUID()
+        let playerID: String
+        let updates: [GameAchievementUpdate]
+    }
+
+    struct Completion: Equatable {
+        let shouldRetry: Bool
+        let shouldShowError: Bool
+    }
+
+    private(set) var inFlight: Batch?
+    private var retryRequested = false
+
+    mutating func begin(
+        for playerID: String,
+        ledger: GameAchievementLedger
+    ) -> Batch? {
+        guard !playerID.isEmpty else { return nil }
+        if inFlight != nil {
+            retryRequested = true
+            return nil
+        }
+        let updates = ledger.updatesToReport(for: playerID)
+        guard !updates.isEmpty else { return nil }
+        let batch = Batch(playerID: playerID, updates: updates)
+        inFlight = batch
+        return batch
+    }
+
+    mutating func finish(
+        _ batch: Batch,
+        succeeded: Bool,
+        currentPlayerID: String?,
+        ledger: inout GameAchievementLedger
+    ) -> Completion? {
+        guard inFlight?.id == batch.id else { return nil }
+        inFlight = nil
+        if succeeded {
+            // A late callback always belongs to the account that sent the batch.
+            ledger.acknowledge(batch.updates, for: batch.playerID)
+        }
+        let isCurrentPlayer = currentPlayerID == batch.playerID
+        let shouldRetry = currentPlayerID != nil &&
+            (succeeded || !isCurrentPlayer || retryRequested)
+        retryRequested = false
+        return Completion(
+            shouldRetry: shouldRetry,
+            shouldShowError: !succeeded && isCurrentPlayer
+        )
+    }
+}
