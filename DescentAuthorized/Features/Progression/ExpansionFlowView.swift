@@ -5,6 +5,7 @@ struct ExpansionFlowView: View {
     @EnvironmentObject private var gameSession: GameSessionStore
     @EnvironmentObject private var appSettings: AppSettings
     @Environment(\.isGlyphInputSuspended) private var inheritedInputSuspension
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
     @ObservedObject var sceneController: RealitySceneController
     @Binding var retryLoadingPresentation: SceneRetryLoadingPresentation?
     let onExit: () -> Void
@@ -13,6 +14,7 @@ struct ExpansionFlowView: View {
     @Binding var learningInputActive: Bool
     @State private var practiceSpell: SpellID?
     @State private var showsPractice = false
+    @State private var initializedSceneIdentity: String?
 
     var body: some View {
         if let current = gameSession.progress.expansion {
@@ -30,7 +32,10 @@ struct ExpansionFlowView: View {
                     .environment(\.isGlyphInputSuspended, inheritedInputSuspension || combatGuide != nil)
                 if let guide = combatGuide { ExpansionCombatGuideView(guide: guide) }
             }
-            .task(id: current.stage) {
+            .task(id: sceneIdentity(current)) {
+                let identity = sceneIdentity(current)
+                guard initializedSceneIdentity != identity else { return }
+                initializedSceneIdentity = identity
                 synchronizeScene(current)
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--expansion-exploration-diagnostics"),
@@ -48,12 +53,20 @@ struct ExpansionFlowView: View {
             .onChange(of: combatGuide != nil) { _, showing in
                 sceneController.setActorMotionSuspended(showing || inheritedInputSuspension)
             }
-            .onDisappear { sceneController.setActorMotionSuspended(false) }
+            .onDisappear {
+                guard !isSystemOverlayPresented else { return }
+                initializedSceneIdentity = nil
+                sceneController.setActorMotionSuspended(false)
+            }
             .sheet(isPresented: $showsPractice) {
                 if let practiceSpell { SpellPracticeSheet(spell: SpellCatalog.spell(practiceSpell)) }
             }
             }
         }
+    }
+
+    private func sceneIdentity(_ current: ExpansionProgress) -> String {
+        "\(current.floorNumber)-\(current.residualIndex)-\(current.stage.rawValue)"
     }
 
     private func synchronizeScene(_ current: ExpansionProgress) {

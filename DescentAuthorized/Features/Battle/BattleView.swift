@@ -189,6 +189,7 @@ private struct BattleCameraHitRegion: Shape {
 
 struct BattleView: View {
     @Environment(\.isGlyphInputSuspended) private var isInputSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
@@ -228,6 +229,7 @@ struct BattleView: View {
     @State private var cameraLookTranslationOrigin: CGSize?
     @State private var isDefeatPanelVisible = false
     @State private var defeatPresentationTask: Task<Void, Never>?
+    @State private var initializedEncounterIdentity: String?
 
     private var isRestartLoading: Bool {
         restartLoadingPresentation != nil
@@ -326,6 +328,13 @@ struct BattleView: View {
         .onChange(of: absoluteBarrierGuide != nil) { _, _ in synchronizePresentationSuspension() }
         .task(id: encounterIdentity) {
             gameFeedback.synchronizesProjectileAudio = realitySceneID != nil
+            // SwiftUI restarts this task after dismissing a full-screen cover.
+            // Keep the paused action, selected spell and log for the same encounter.
+            guard initializedEncounterIdentity != encounterIdentity else {
+                synchronizePresentationSuspension()
+                return
+            }
+            initializedEncounterIdentity = encounterIdentity
             battleLogEntries = []
             lastLoggedEventSequence = nil
             previewMana = nil
@@ -400,6 +409,8 @@ struct BattleView: View {
             synchronizePresentationSuspension()
         }
         .onDisappear {
+            guard !isSystemOverlayPresented else { return }
+            initializedEncounterIdentity = nil
             gameSession.cancelCombatPresentation()
             gameSession.setCombatPresentationSuspended(false)
             gameFeedback.synchronizesProjectileAudio = false

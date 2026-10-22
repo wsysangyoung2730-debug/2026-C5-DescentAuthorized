@@ -151,6 +151,7 @@ struct DemoFlowView: View {
             \.isGlyphInputSuspended,
             isViewportBlocked || isShowingPauseMenu || isShowingSettings || retryLoadingPresentation != nil || scenePhase != .active
         )
+        .environment(\.isGameSystemOverlayPresented, isShowingPauseMenu || isShowingSettings)
         .sheet(isPresented: $isShowingPauseMenu) {
             PauseMenuView(
                 onTravelToCheckpoint: { checkpoint in
@@ -188,10 +189,13 @@ struct DemoFlowView: View {
         .onDisappear {
             // A full-screen Settings cover can temporarily hide this host.
             // It suspends playback; only leaving the game cancels it.
-            if !isShowingSettings && !isShowingPauseMenu { cancelBossSweep() }
-            checkpointTravelTask?.cancel()
-            checkpointTravelTask = nil
-            onSystemOverlayVisibilityChange(false)
+            if !isShowingSettings && !isShowingPauseMenu {
+                cancelBossSweep()
+                gameSession.endGameplayPresentation()
+                checkpointTravelTask?.cancel()
+                checkpointTravelTask = nil
+                onSystemOverlayVisibilityChange(false)
+            }
             gameFeedback.stopAllAudio()
         }
         .onChange(of: isShowingPauseMenu) { _, _ in

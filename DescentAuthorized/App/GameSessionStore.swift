@@ -191,6 +191,12 @@ final class GameSessionStore: ObservableObject {
         currentEnemyActionPresentation = nil
     }
 
+    /// Leaving the game owns teardown, even when a system cover is still presented.
+    func endGameplayPresentation() {
+        cancelCombatPresentation()
+        setCombatPresentationSuspended(false)
+    }
+
     private func beginCombatPresentation(
         _ steps: [CombatPresentationTimeline.Step],
         progress: GameProgress,
