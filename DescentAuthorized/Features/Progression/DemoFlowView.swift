@@ -167,6 +167,7 @@ struct DemoFlowView: View {
             SettingsView()
         }
         .onAppear {
+            synchronizeBossSweepSuspension()
             queueEncounterPreparationIfNeeded()
             synchronizeLegacyDefeatVisibility()
             synchronizeRewardLearningHUD()
@@ -925,6 +926,7 @@ struct DemoFlowView: View {
 
     private func synchronizeBossSweepSuspension() {
         sceneController.setBossRoomSweepSuspended(isBossSweepSuspended)
+        sceneController.setDescentOpeningSuspended(isBossSweepSuspended)
     }
 
     private var isBossSweepSuspended: Bool {

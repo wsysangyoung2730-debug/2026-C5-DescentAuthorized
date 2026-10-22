@@ -1266,6 +1266,10 @@ final class RealitySceneController: ObservableObject {
         await progressionVFXRenderer.waitForDoorOpening()
     }
 
+    func setDescentOpeningSuspended(_ suspended: Bool) {
+        progressionVFXRenderer.setDoorOpeningSuspended(suspended)
+    }
+
     func setRewardPresentation(
         _ state: RealityRewardPresentationState,
         reducedMotion: Bool

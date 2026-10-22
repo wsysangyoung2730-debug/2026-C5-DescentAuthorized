@@ -28,6 +28,15 @@ struct GateSealGlyphPresentation {
     }
 }
 
+private enum GateOpeningStage: Equatable {
+    case idle, fadingInput, openingDoor, showingPreview, loading, finished
+}
+
+private struct GateOpeningPlaybackKey: Equatable {
+    let stage: GateOpeningStage
+    let suspended: Bool
+}
+
 struct GateSealInteractionView: View {
     let title: String
     let instruction: String
@@ -42,9 +51,17 @@ struct GateSealInteractionView: View {
     let onCast: (GlyphCastSubmission) -> Void
     @EnvironmentObject private var appSettings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
-    @State private var isOpening = false
-    @State private var isLoading = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isGlyphInputSuspended) private var isInputSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
+    @State private var openingStage = GateOpeningStage.idle
+    @State private var openingDelayElapsed: TimeInterval = 0
+    @State private var doorOpeningStarted = false
     @State private var pendingSubmission: GlyphCastSubmission?
+
+    private var isOpening: Bool { openingStage != .idle }
+    private var isLoading: Bool { openingStage == .loading || openingStage == .finished }
+    private var openingIsSuspended: Bool { isInputSuspended || scenePhase != .active }
 
     var body: some View {
         GeometryReader { proxy in
@@ -93,10 +110,12 @@ struct GateSealInteractionView: View {
                         showsResourceHeader: false,
                         gateSealPresentation: presentation,
                         onCast: { submission in
+                            guard !openingIsSuspended, !isOpening else { return }
                             guard submission.evaluation.succeeded else { onCast(submission); return }
-                            guard !isOpening else { return }
                             pendingSubmission = submission
-                            withAnimation(.easeOut(duration: 0.28)) { isOpening = true }
+                            openingDelayElapsed = 0
+                            doorOpeningStarted = false
+                            withAnimation(.easeOut(duration: 0.28)) { openingStage = .fadingInput }
                         }
                     )
                     .frame(width: contentWidth)
@@ -112,28 +131,88 @@ struct GateSealInteractionView: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .task(id: isOpening) {
-            guard isOpening, let submission = pendingSubmission else { return }
-            do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
-            let reduced = appSettings.reducedMotion || systemReduceMotion
+        .onChange(of: openingIsSuspended, initial: true) { _, suspended in
+            sceneController?.setDescentOpeningSuspended(suspended)
+        }
+        .task(id: GateOpeningPlaybackKey(stage: openingStage, suspended: openingIsSuspended)) {
+            guard !openingIsSuspended else { return }
+            sceneController?.setDescentOpeningSuspended(false)
+            await continueOpening()
+        }
+        .onDisappear {
+            // A Settings cover retains the stage and its remaining delay. Only
+            // actual navigation discards the door presentation.
+            if isSystemOverlayPresented {
+                sceneController?.setDescentOpeningSuspended(true)
+            } else {
+                sceneController?.setDescentPresentation(.inactive, reducedMotion: appSettings.reducedMotion || systemReduceMotion)
+                sceneController?.setDescentOpeningSuspended(false)
+            }
+        }
+    }
+
+    @MainActor
+    private func continueOpening() async {
+        guard let submission = pendingSubmission else { return }
+        let reduced = appSettings.reducedMotion || systemReduceMotion
+        switch openingStage {
+        case .idle, .finished:
+            return
+        case .fadingInput:
+            guard await waitForOpeningDelay(0.3) else { return }
+            advanceOpening(to: .openingDoor)
+        case .openingDoor:
             if let sceneController {
-                sceneController.prepareMiddleDoorPreview(floorNumber: floorNumber)
-                sceneController.setDescentPresentation(.approved, reducedMotion: reduced)
-                guard await sceneController.waitForDescentDoorOpening(), !Task.isCancelled else {
-                    isOpening = false
+                if !doorOpeningStarted {
+                    doorOpeningStarted = true
+                    sceneController.prepareMiddleDoorPreview(floorNumber: floorNumber)
+                    sceneController.setDescentPresentation(.approved, reducedMotion: reduced)
+                }
+                let opened = await sceneController.waitForDescentDoorOpening()
+                guard !Task.isCancelled else { return }
+                guard opened else {
+                    sceneController.setDescentPresentation(.inactive, reducedMotion: reduced)
+                    pendingSubmission = nil
+                    doorOpeningStarted = false
+                    advanceOpening(to: .idle)
                     return
                 }
                 sceneController.setDescentPresentation(.open, reducedMotion: reduced)
             }
-            do { try await Task.sleep(for: .milliseconds(reduced ? 450 : 1400)) } catch { return }
-            isLoading = true
-            do { try await Task.sleep(for: .milliseconds(250)) } catch { return }
+            guard !Task.isCancelled else { return }
+            advanceOpening(to: .showingPreview)
+        case .showingPreview:
+            guard await waitForOpeningDelay(reduced ? 0.45 : 1.4) else { return }
+            advanceOpening(to: .loading)
+        case .loading:
+            guard await waitForOpeningDelay(0.25) else { return }
+            // Consume before dispatch: a cover returning or a repeated task must
+            // never send the successful spell a second time.
+            pendingSubmission = nil
+            advanceOpening(to: .finished)
             sceneController?.setDescentPresentation(.inactive, reducedMotion: reduced)
             onCast(submission)
         }
-        .onDisappear {
-            sceneController?.setDescentPresentation(.inactive, reducedMotion: appSettings.reducedMotion || systemReduceMotion)
+    }
+
+    private func advanceOpening(to stage: GateOpeningStage) {
+        openingDelayElapsed = 0
+        openingStage = stage
+    }
+
+    @MainActor
+    private func waitForOpeningDelay(_ duration: TimeInterval) async -> Bool {
+        let clock = ContinuousClock()
+        var previous = clock.now
+        while openingDelayElapsed < duration {
+            do { try await Task.sleep(for: .milliseconds(30)) } catch { return false }
+            guard !Task.isCancelled, !openingIsSuspended else { return false }
+            let now = clock.now
+            let delta = previous.duration(to: now).components
+            previous = now
+            openingDelayElapsed += min(0.1, Double(delta.seconds) + Double(delta.attoseconds) / 1e18)
         }
+        return !Task.isCancelled && !openingIsSuspended
     }
 }
 

@@ -53,6 +53,8 @@ final class RealityProgressionVFXRenderer {
     private var baseTransforms: [RealityEntityRole: Transform] = [:]
     private var doorControllerBaseTransforms: [String: Transform] = [:]
     private var doorOpeningTask: Task<Void, Never>?
+    private var doorOpeningSuspended = false
+    private var doorFallbackElapsed: TimeInterval = 0
     private var doorGeneration = 0
     private var doorState: RealityDescentPresentationState = .inactive
     private var doorPanels: [(entity: Entity, closed: Transform, travel: Float)] = []
@@ -75,6 +77,7 @@ final class RealityProgressionVFXRenderer {
         doorGeneration += 1
         doorOpeningTask?.cancel()
         doorOpeningTask = nil
+        doorFallbackElapsed = 0
         doorState = .inactive
         doorPanels.removeAll()
         irisLens = nil
@@ -209,6 +212,7 @@ final class RealityProgressionVFXRenderer {
             doorGeneration += 1
             doorOpeningTask?.cancel()
             doorOpeningTask = nil
+            doorFallbackElapsed = 0
             restoreDoorControllers(in: registry)
         }
 
@@ -217,6 +221,7 @@ final class RealityProgressionVFXRenderer {
             doorOpeningTask = nil
             applyDoorOpening(progress: 1, in: registry)
         } else if state == .approved && doorState != .approved && doorState != .open {
+            doorFallbackElapsed = 0
             animateDoorOpening(in: registry)
         }
         doorState = state
@@ -333,6 +338,7 @@ final class RealityProgressionVFXRenderer {
         doorGeneration += 1
         doorOpeningTask?.cancel()
         doorOpeningTask = nil
+        doorFallbackElapsed = 0
         doorState = .inactive
         doorPanels.removeAll()
         irisLens = nil
@@ -434,14 +440,30 @@ final class RealityProgressionVFXRenderer {
         }
     }
 
+    func setDoorOpeningSuspended(_ suspended: Bool) {
+        doorOpeningSuspended = suspended
+    }
+
     func waitForDoorOpening() async -> Bool {
         let generation = doorGeneration
-        if doorPanels.isEmpty {
-            // Preserve timing for scenes still awaiting an articulated door asset.
-            do { try await Task.sleep(for: .milliseconds(doorReducedMotion ? 280 : 1_867)) }
-            catch { return false }
-        } else {
-            await doorOpeningTask?.value
+        if let doorOpeningTask {
+            // Includes iris doors, whose articulated pieces are not doorPanels.
+            await doorOpeningTask.value
+        } else if doorPanels.isEmpty {
+            // Keep the remaining delay when a temporary cover cancels its waiter.
+            // A missing articulated asset must not advance a hidden game either.
+            let duration: TimeInterval = doorReducedMotion ? 0.28 : 1.867
+            var previous = ProcessInfo.processInfo.systemUptime
+            while !Task.isCancelled, generation == doorGeneration, doorFallbackElapsed < duration {
+                do { try await Task.sleep(for: .milliseconds(16)) } catch { return false }
+                guard !Task.isCancelled, generation == doorGeneration else { return false }
+                let now = ProcessInfo.processInfo.systemUptime
+                let delta = max(0, min(0.1, now - previous))
+                previous = now
+                if !doorOpeningSuspended && UIApplication.shared.applicationState == .active {
+                    doorFallbackElapsed += delta
+                }
+            }
         }
         return !Task.isCancelled && generation == doorGeneration
             && (doorState == .approved || doorState == .open)
@@ -450,14 +472,20 @@ final class RealityProgressionVFXRenderer {
     private func animateDoorOpening(in registry: RealityEntityRegistry) {
         guard registry.descriptor?.descentDoorAnimation != nil else { return }
         restoreDoorControllers(in: registry)
-        let started = ProcessInfo.processInfo.systemUptime
         doorOpeningTask = Task { @MainActor [weak self, weak registry] in
+            var elapsed: TimeInterval = 0
+            var previous = ProcessInfo.processInfo.systemUptime
             while !Task.isCancelled {
                 guard let self, let registry else { return }
-                let progress = min(1, (ProcessInfo.processInfo.systemUptime - started)
-                    / RealityDescentTransitionTiming.doorOpeningAnimationDuration)
-                self.applyDoorOpening(progress: Float(progress), in: registry)
-                if progress >= 1 { return }
+                let now = ProcessInfo.processInfo.systemUptime
+                let delta = max(0, min(0.1, now - previous))
+                previous = now
+                if !self.doorOpeningSuspended && UIApplication.shared.applicationState == .active {
+                    elapsed += delta
+                    let progress = min(1, elapsed / RealityDescentTransitionTiming.doorOpeningAnimationDuration)
+                    self.applyDoorOpening(progress: Float(progress), in: registry)
+                    if progress >= 1 { return }
+                }
                 do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
             }
         }
