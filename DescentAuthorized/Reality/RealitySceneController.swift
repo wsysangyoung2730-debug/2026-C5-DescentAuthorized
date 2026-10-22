@@ -113,6 +113,7 @@ final class RealitySceneController: ObservableObject {
     private var bossRoomSweepSuspended = false
     private var bossRoomSweepSkipRequested = false
     private var battleCameraImpactTask: Task<Void, Never>?
+    private var actorMotionSuspended = false
     private let actorMotion = RealityActorMotionPlayer()
     private var enemyPreviewRevealTask: Task<Void, Never>?
     private var investigationAnchorEntities: [String: Entity] = [:]
@@ -639,17 +640,12 @@ final class RealitySceneController: ObservableObject {
                     from: snapshot,
                     transientYaw: yawOffset
                 )
-                cameraEntity.move(
+                guard await self.animateBattleCamera(
+                    cameraEntity,
                     to: Transform(matrix: impactMatrix),
-                    relativeTo: nil,
                     duration: Double(keyframe.milliseconds) / 1_000,
-                    timingFunction: .easeInOut
-                )
-                do {
-                    try await Task.sleep(for: .milliseconds(keyframe.milliseconds))
-                } catch {
-                    return
-                }
+                    easeIn: false
+                ) else { return }
             }
             guard generation == self.battleCameraImpactGeneration else { return }
             cameraEntity.stopAllAnimations(recursive: false)
@@ -691,30 +687,45 @@ final class RealitySceneController: ObservableObject {
             return
         }
 
-        cameraEntity.move(
-            to: settledTransform,
-            relativeTo: nil,
-            duration: 0.16,
-            timingFunction: .easeIn
-        )
-        do {
-            try await Task.sleep(for: .milliseconds(160))
-        } catch {
-            return
-        }
-        guard !Task.isCancelled else { return }
+        guard await animateBattleCamera(cameraEntity, to: settledTransform,
+                                        duration: 0.16, easeIn: true) else { return }
+        _ = await animateBattleCamera(cameraEntity, to: fallenTransform,
+                                     duration: 0.58, easeIn: true)
+    }
 
-        cameraEntity.move(
-            to: fallenTransform,
-            relativeTo: nil,
-            duration: 0.58,
-            timingFunction: .easeIn
-        )
-        do {
-            try await Task.sleep(for: .milliseconds(580))
-        } catch {
-            return
+    /// RealityKit's move animation keeps running under a SwiftUI cover. Advance
+    /// the camera on the same active-time clock as the suspended combat actors.
+    private func animateBattleCamera(
+        _ camera: PerspectiveCamera,
+        to target: Transform,
+        duration: TimeInterval,
+        easeIn: Bool
+    ) async -> Bool {
+        let origin = Transform(matrix: camera.transformMatrix(relativeTo: nil))
+        let scene = requestedSceneID
+        var playback = BossRoomSweepPlayback(duration: duration)
+        var previousTick = ProcessInfo.processInfo.systemUptime
+        while !Task.isCancelled, camera === cameraEntity, requestedSceneID == scene {
+            let now = ProcessInfo.processInfo.systemUptime
+            let delta = now - previousTick
+            previousTick = now
+            let suspended = actorMotionSuspended || UIApplication.shared.applicationState != .active
+            playback.advance(elapsed: delta, isSuspended: suspended)
+            if !suspended {
+                let fraction = Float(playback.elapsedTime / duration)
+                let eased = easeIn ? fraction * fraction : fraction * fraction * (3 - 2 * fraction)
+                let transform = Transform(
+                    scale: simd_mix(origin.scale, target.scale, SIMD3(repeating: eased)),
+                    rotation: simd_slerp(origin.rotation, target.rotation, eased),
+                    translation: simd_mix(origin.translation, target.translation, SIMD3(repeating: eased))
+                )
+                camera.setTransformMatrix(transform.matrix, relativeTo: nil)
+                if playback.isFinished { return true }
+            }
+            do { try await Task.sleep(for: .milliseconds(16)) }
+            catch { return false }
         }
+        return false
     }
 
     func playDescentSealRejectionCamera(reducedMotion: Bool) async {
@@ -1159,6 +1170,7 @@ final class RealitySceneController: ObservableObject {
     }
 
     func setActorMotionSuspended(_ suspended: Bool) {
+        actorMotionSuspended = suspended
         actorMotion.setSuspended(suspended)
         combatVFXRenderer.setIntentEffectsSuspended(suspended)
         combatStatusRenderer.setSuspended(suspended)
