@@ -148,6 +148,7 @@ struct DescentDoorSceneView: View {
     @State private var hasPendingDescent = false
     @State private var transitionError: String?
     @State private var hasInitializedPresentation = false
+    @State private var isPresentationClockSuspended = true
 
     var body: some View {
         ZStack {
@@ -186,6 +187,7 @@ struct DescentDoorSceneView: View {
             value: isSealInterfaceVisible
         )
         .onAppear {
+            isPresentationClockSuspended = isPresentationSuspended || scenePhase != .active
             // Suspension may lift before a dismissed settings cover sends
             // onAppear; do not reset a handoff that already resumed.
             guard !isCompletingDescent else { return }
@@ -218,6 +220,9 @@ struct DescentDoorSceneView: View {
         .onChange(of: appSettings.reducedMotion) { _, reducedMotion in
             sceneController.setDescentPresentation(descentState, reducedMotion: reducedMotion)
         }
+        .onChange(of: isPresentationSuspended || scenePhase != .active, initial: true) { _, suspended in
+            isPresentationClockSuspended = suspended
+        }
         .onChange(of: isSuspended) { _, suspended in
             if suspended, isCompletingDescent {
                 suspendDescentHandoff()
@@ -226,6 +231,7 @@ struct DescentDoorSceneView: View {
             }
         }
         .onDisappear {
+            isPresentationClockSuspended = true
             guard !isSystemOverlayPresented else { return }
             if isCompletingDescent {
                 hasPendingDescent = true
@@ -319,7 +325,9 @@ struct DescentDoorSceneView: View {
         let duration = appSettings.reducedMotion ? min(milliseconds, 80) : milliseconds
         return await waitForDescentPresentation(
             milliseconds: duration,
-            isSuspended: { isPresentationSuspended || scenePhase != .active }
+            // Read the live State location, not Environment values captured
+            // with the View value when this asynchronous retry began.
+            isSuspended: { isPresentationClockSuspended }
         )
     }
 
@@ -414,6 +422,7 @@ struct DescentSealProcedureView: View {
     @State private var validationTask: Task<Void, Never>?
     @State private var coachStep: TutorialCoachStep?
     @State private var hasInitializedPresentation = false
+    @State private var isPresentationClockSuspended = true
 
     init(
         configuration: DescentSealProcedureConfiguration,
@@ -481,6 +490,12 @@ struct DescentSealProcedureView: View {
             onNext: advanceCoach,
             onSkip: skipCoach
         )
+        .onAppear {
+            isPresentationClockSuspended = isPresentationSuspended || scenePhase != .active
+        }
+        .onChange(of: isPresentationSuspended || scenePhase != .active, initial: true) { _, suspended in
+            isPresentationClockSuspended = suspended
+        }
         .task {
             // Restore approval after the parent's scene reset, regardless of
             // SwiftUI's parent/child onAppear ordering.
@@ -498,6 +513,7 @@ struct DescentSealProcedureView: View {
             }
         }
         .onDisappear {
+            isPresentationClockSuspended = true
             // Full-screen settings can disappear this retained view. Keep the
             // same operation alive so a failed attempt is neither lost nor
             // charged again, and a retry always reaches its enabled state.
@@ -897,7 +913,7 @@ struct DescentSealProcedureView: View {
     private func waitForFailureStep(milliseconds: Int) async -> Bool {
         await waitForDescentPresentation(
             milliseconds: milliseconds,
-            isSuspended: { isPresentationSuspended || scenePhase != .active }
+            isSuspended: { isPresentationClockSuspended }
         )
     }
 
