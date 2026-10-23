@@ -1,0 +1,22 @@
+[
+  {
+    "file": "floor01-boss-preparation.json",
+    "bytes": 7204,
+    "sha256": "c0f1107a6a53626667f2e45f35ea47c7af33886619f7f2edc3ee6ffc473e24ab"
+  },
+  {
+    "file": "floor05-middle-gate.json",
+    "bytes": 2319,
+    "sha256": "02360720e11537df16962f21c1f7ff55fae990bd53949ce0d880b593b05d7b4a"
+  },
+  {
+    "file": "floor07-descent.json",
+    "bytes": 1921,
+    "sha256": "906924490c796cb6ce70c7fc073504b2b3eaa955e35b55a32836f36eef2ecc2c"
+  },
+  {
+    "file": "floor08-descent-entrance.json",
+    "bytes": 1683,
+    "sha256": "b28434fe44c15922b21d101b3ee0e229466172ac29d5751d5c7b7a9ab56d24d0"
+  }
+]
