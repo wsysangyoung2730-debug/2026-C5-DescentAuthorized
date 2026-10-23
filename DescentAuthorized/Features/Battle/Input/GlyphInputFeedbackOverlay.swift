@@ -8,6 +8,10 @@ private struct GameSystemOverlayPresentedKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+private struct GamePresentationSuspendedKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
 extension EnvironmentValues {
     var isGlyphInputSuspended: Bool {
         get { self[GlyphInputSuspendedKey.self] }
@@ -19,6 +23,13 @@ extension EnvironmentValues {
     var isGameSystemOverlayPresented: Bool {
         get { self[GameSystemOverlayPresentedKey.self] }
         set { self[GameSystemOverlayPresentedKey.self] = newValue }
+    }
+
+    /// External interruption only. A presentation's own loading screen blocks
+    /// glyph input, but must not pause the task responsible for dismissing it.
+    var isGamePresentationSuspended: Bool {
+        get { self[GamePresentationSuspendedKey.self] }
+        set { self[GamePresentationSuspendedKey.self] = newValue }
     }
 }
 

@@ -152,6 +152,10 @@ struct DemoFlowView: View {
             isViewportBlocked || isShowingPauseMenu || isShowingSettings || retryLoadingPresentation != nil || scenePhase != .active
         )
         .environment(\.isGameSystemOverlayPresented, isShowingPauseMenu || isShowingSettings)
+        .environment(
+            \.isGamePresentationSuspended,
+            isViewportBlocked || isShowingPauseMenu || isShowingSettings || scenePhase != .active
+        )
         .sheet(isPresented: $isShowingPauseMenu) {
             PauseMenuView(
                 onTravelToCheckpoint: { checkpoint in

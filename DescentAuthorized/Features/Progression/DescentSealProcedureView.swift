@@ -130,6 +130,9 @@ struct DescentSealProcedureConfiguration {
 
 struct DescentDoorSceneView: View {
     @Environment(\.isGlyphInputSuspended) private var isSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
+    @Environment(\.isGamePresentationSuspended) private var isPresentationSuspended
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
@@ -144,6 +147,7 @@ struct DescentDoorSceneView: View {
     @State private var isCompletingDescent = false
     @State private var hasPendingDescent = false
     @State private var transitionError: String?
+    @State private var hasInitializedPresentation = false
 
     var body: some View {
         ZStack {
@@ -192,6 +196,10 @@ struct DescentDoorSceneView: View {
                 completeDescent()
                 return
             }
+            // Settings retain this view and its validation/retry task. Resetting
+            // the scene here would interrupt the preserved failure camera.
+            guard !hasInitializedPresentation else { return }
+            hasInitializedPresentation = true
             transitionTask?.cancel()
             transitionTask = nil
             isSealInterfaceVisible = true
@@ -218,6 +226,7 @@ struct DescentDoorSceneView: View {
             }
         }
         .onDisappear {
+            guard !isSystemOverlayPresented else { return }
             if isCompletingDescent {
                 hasPendingDescent = true
                 isCompletingDescent = false
@@ -308,12 +317,10 @@ struct DescentDoorSceneView: View {
 
     private func waitForRetryStep(milliseconds: Int) async -> Bool {
         let duration = appSettings.reducedMotion ? min(milliseconds, 80) : milliseconds
-        do {
-            try await Task.sleep(for: .milliseconds(duration))
-            return !Task.isCancelled
-        } catch {
-            return false
-        }
+        return await waitForDescentPresentation(
+            milliseconds: duration,
+            isSuspended: { isPresentationSuspended || scenePhase != .active }
+        )
     }
 
     private func completeDescent() {
@@ -382,6 +389,9 @@ enum DescentSealValidationFeedback {
 
 struct DescentSealProcedureView: View {
     @Environment(\.isGlyphInputSuspended) private var isSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
+    @Environment(\.isGamePresentationSuspended) private var isPresentationSuspended
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var gameSession: GameSessionStore
 
     let configuration: DescentSealProcedureConfiguration
@@ -403,6 +413,7 @@ struct DescentSealProcedureView: View {
     @State private var isRetrying = false
     @State private var validationTask: Task<Void, Never>?
     @State private var coachStep: TutorialCoachStep?
+    @State private var hasInitializedPresentation = false
 
     init(
         configuration: DescentSealProcedureConfiguration,
@@ -475,6 +486,8 @@ struct DescentSealProcedureView: View {
             // SwiftUI's parent/child onAppear ordering.
             await Task.yield()
             guard !Task.isCancelled else { return }
+            guard !hasInitializedPresentation else { return }
+            hasInitializedPresentation = true
             if completedStageCount == configuration.stages.count {
                 phase = .approved
                 onStateChanged(.approved)
@@ -485,6 +498,10 @@ struct DescentSealProcedureView: View {
             }
         }
         .onDisappear {
+            // Full-screen settings can disappear this retained view. Keep the
+            // same operation alive so a failed attempt is neither lost nor
+            // charged again, and a retry always reaches its enabled state.
+            guard !isSystemOverlayPresented else { return }
             validationTask?.cancel()
             validationTask = nil
         }
@@ -826,13 +843,14 @@ struct DescentSealProcedureView: View {
     }
 
     private func retrySeal() {
-        guard !isRetrying else { return }
+        guard !isSuspended, !isRetrying else { return }
         validationTask?.cancel()
         isRetrying = true
         withAnimation(.easeOut(duration: 0.16)) {
             isGameOver = false
         }
         validationTask = Task { @MainActor in
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             selectedNodes.removeAll()
             dragLocation = nil
             remainingAttempts = configuration.maximumAttempts ?? 0
@@ -841,7 +859,7 @@ struct DescentSealProcedureView: View {
             onStateChanged(.ready)
 
             await onRetry()
-            guard !Task.isCancelled else { return }
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             isRetrying = false
             validationTask = nil
         }
@@ -850,8 +868,9 @@ struct DescentSealProcedureView: View {
     private func presentRejectedInput(exhausted: Bool) {
         validationTask?.cancel()
         validationTask = Task { @MainActor in
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             await onRejected()
-            guard !Task.isCancelled else { return }
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             if configuration.maximumAttempts == nil {
                 guard await waitForFailureStep(milliseconds: 260) else { return }
             }
@@ -861,7 +880,7 @@ struct DescentSealProcedureView: View {
                 }
                 guard await waitForFailureStep(milliseconds: 300) else { return }
                 await onCollapse()
-                guard !Task.isCancelled else { return }
+                guard await waitForFailureStep(milliseconds: 0) else { return }
                 withAnimation(.easeIn(duration: 0.2)) {
                     isGameOver = true
                 }
@@ -876,12 +895,10 @@ struct DescentSealProcedureView: View {
     }
 
     private func waitForFailureStep(milliseconds: Int) async -> Bool {
-        do {
-            try await Task.sleep(for: .milliseconds(milliseconds))
-            return !Task.isCancelled
-        } catch {
-            return false
-        }
+        await waitForDescentPresentation(
+            milliseconds: milliseconds,
+            isSuspended: { isPresentationSuspended || scenePhase != .active }
+        )
     }
 
     private func resumeCoachIfNeeded() {
