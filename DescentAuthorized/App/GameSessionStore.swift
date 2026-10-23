@@ -13,7 +13,7 @@ final class GameSessionStore: ObservableObject {
     @Published var presentedError: PresentedGameError?
 
     private struct CombatSnapshot {
-        let progress: GameProgress
+        var progress: GameProgress
         var battle: BattleState
     }
 
@@ -74,6 +74,12 @@ final class GameSessionStore: ObservableObject {
         if isCombatPresentationActive {
             switch command {
             case .castSpell, .finishTurn: return []
+            case .beginTutorial, .completeTutorialStep, .completeTutorial, .skipTutorial,
+                 .recordTutorialFailure, .requestTutorialReplay, .resetTutorials:
+                // Settings may reset a guide and immediately start it again.
+                // Tutorial metadata must not expose the already-resolved battle
+                // or discard the remaining attack/death presentation.
+                break
             default: cancelCombatPresentation()
             }
         }
@@ -83,6 +89,9 @@ final class GameSessionStore: ObservableObject {
             let events = try coordinator.execute(command)
             latestCommandEvents = events
             session = coordinator.session
+            // Keep the displayed combat scene/HP intact, but let guide progress
+            // update immediately instead of reverting until the attack ends.
+            combatSnapshot?.progress.tutorialProgress = session.progress.tutorialProgress
             presentedError = nil
             reportAchievementSnapshot(events: events)
             let steps = CombatPresentationTimeline.steps(for: events)

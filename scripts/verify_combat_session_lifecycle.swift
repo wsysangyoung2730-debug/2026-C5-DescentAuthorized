@@ -17,6 +17,8 @@ struct CombatSessionLifecycleVerification {
     @MainActor
     static func main() async {
         do {
+            try await verifyTutorialResetPreservesPausedAttack()
+            print("PASS tutorial reset and restarted guide preserve a paused attack and its remaining work")
             try await verifyAttackPauseAndResume()
             print("PASS attack pause preserves HP, phase, events and snapshot; resume completes once")
             try await verifyRepeatedPauseBeforeImpact()
@@ -25,11 +27,58 @@ struct CombatSessionLifecycleVerification {
             print("PASS actual exit cancels pending work; subsequent encounter advances normally")
             try await verifyVictoryWaitSurvivesSuspension()
             print("PASS paused boss defeat preserves death wait and delays narrative transition")
-            print("4 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.")
+            print("5 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.")
         } catch {
             FileHandle.standardError.write(Data("FAIL \(error)\n".utf8))
             exit(1)
         }
+    }
+
+    @MainActor
+    private static func verifyTutorialResetPreservesPausedAttack() async throws {
+        let store = try makeRecordsBattle()
+        try send(.completeTutorial(.recordsBattleBasics), to: store)
+        try send(.recordTutorialFailure(.recordsBattle), to: store)
+        try send(.finishTurn, to: store)
+        store.setCombatPresentationSuspended(true)
+        let displayedBattle = store.battleState
+        let displayedScene = store.progress.currentScene
+        let resolvedBattle = store.session.battleState
+        let activeAction = store.currentEnemyActionPresentation
+
+        try send(.resetTutorials, to: store)
+        try check(store.isCombatPresentationActive,
+                  "tutorial reset discarded the paused combat presentation")
+        try check(store.battleState == displayedBattle && store.progress.currentScene == displayedScene,
+                  "tutorial reset exposed resolved HP or advanced the displayed scene")
+        try check(store.session.battleState == resolvedBattle && store.currentEnemyActionPresentation == activeAction,
+                  "tutorial reset changed the resolved battle or current attack")
+        try check(store.progress.tutorialProgress == .empty && store.session.progress.tutorialProgress == .empty,
+                  "tutorial reset did not update both displayed and canonical tutorial records")
+        try check(store.latestEvents == [.progression(.tutorialsReset)],
+                  "tutorial reset must publish only its own metadata event")
+
+        // The view automatically starts the guide again after reset. These
+        // follow-up commands must not cancel the very attack reset preserved.
+        try send(.beginTutorial(sequence: .recordsBattleBasics, step: .battlePlayerHP), to: store)
+        try send(.completeTutorialStep(step: .battlePlayerHP, next: .battleTurnAndEnemyHP), to: store)
+        try send(.skipTutorial(.recordsBattleBasics), to: store)
+        let tutorial = store.session.progress.tutorialProgress
+        let sequence = store.eventSequence
+        try await Task.sleep(for: .seconds(EnemyAttackTiming.normal.duration + 0.15))
+        try check(store.isCombatPresentationActive && store.battleState == displayedBattle,
+                  "restarted guide discarded or advanced the paused attack")
+        try check(store.progress.tutorialProgress == tutorial && store.eventSequence == sequence,
+                  "guide metadata was hidden by the combat snapshot or triggered a stale combat event")
+        store.setCombatPresentationSuspended(false)
+        try await waitForCompletion(store)
+        try check(store.battleState == resolvedBattle && store.battleState?.turnNumber == 2,
+                  "resuming after tutorial reset must finish exactly one enemy turn")
+        try check(store.progress.tutorialProgress == tutorial,
+                  "combat completion reverted the reset tutorial progress")
+        let completedSequence = store.eventSequence
+        try await Task.sleep(for: .milliseconds(150))
+        try check(store.eventSequence == completedSequence, "tutorial reset duplicated attack completion")
     }
 
     @MainActor
