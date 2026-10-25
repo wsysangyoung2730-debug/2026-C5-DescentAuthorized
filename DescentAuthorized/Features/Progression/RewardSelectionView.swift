@@ -30,6 +30,9 @@ private struct RewardConfirmButtonStyle: ButtonStyle {
 }
 
 struct RewardSelectionView: View {
+    @Environment(\.isGlyphInputSuspended) private var isSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
@@ -55,6 +58,8 @@ struct RewardSelectionView: View {
     @State private var inspectedCandidateID: String?
     @State private var detailPressTask: Task<Void, Never>?
     @State private var isSelectionInterfaceVisible = false
+    @State private var hasInitializedPresentation = false
+    @State private var isPresentationClockSuspended = true
 
     private var candidates: [RewardCandidate] {
         isLowerFloor ? gameSession.progress.currentRewardCandidates : RewardCatalog.candidates(forFloorNumber: floorNumber)
@@ -96,6 +101,11 @@ struct RewardSelectionView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
+            isPresentationClockSuspended = isSuspended || scenePhase != .active
+            // A temporary settings cover keeps the same selection and task.
+            // Replaying appearance here could cancel an in-flight receipt.
+            guard !hasInitializedPresentation else { return }
+            hasInitializedPresentation = true
             if usesSceneRewards { sceneController.configureFinalRewardCandidates(candidates) }
             if let pendingLearningCandidate,
                let selectedIndex = candidates.firstIndex(where: {
@@ -120,7 +130,7 @@ struct RewardSelectionView: View {
             transitionTask?.cancel()
             transitionTask = Task { @MainActor in
                 guard await sceneController.waitForRewardAppearance() else { return }
-                guard !Task.isCancelled else { return }
+                guard await waitForPresentation(milliseconds: 0) else { return }
                 setRewardState(.choosing)
                 withAnimation(
                     .easeInOut(duration: RealityRewardTransitionTiming.interfaceFadeDuration)
@@ -130,10 +140,19 @@ struct RewardSelectionView: View {
             }
         }
         .onDisappear {
-            transitionTask?.cancel()
-            if usesSceneRewards { sceneController.setRewardPresentation(.inactive, reducedMotion: appSettings.reducedMotion) }
+            isPresentationClockSuspended = true
             cancelDetailPress(playsCloseSound: false)
+            guard !isSystemOverlayPresented else { return }
+            transitionTask?.cancel()
+            transitionTask = nil
+            hasInitializedPresentation = false
+            isResolving = false
+            if usesSceneRewards { sceneController.setRewardPresentation(.inactive, reducedMotion: appSettings.reducedMotion) }
             isLearningInputActive = false
+        }
+        .onChange(of: isSuspended || scenePhase != .active, initial: true) { _, suspended in
+            isPresentationClockSuspended = suspended
+            if suspended { cancelDetailPress(playsCloseSound: false) }
         }
         .onChange(of: appSettings.reducedMotion) { _, reducedMotion in
             if usesSceneRewards { sceneController.setRewardPresentation(rewardState, reducedMotion: reducedMotion) }
@@ -308,7 +327,7 @@ struct RewardSelectionView: View {
         .opacity(isDiscarded ? 0.18 : 1)
         .animation(.spring(response: 0.32, dampingFraction: 0.78), value: isSelected)
         .onTapGesture {
-            guard !isResolving else { return }
+            guard !isResolving, !isPresentationClockSuspended else { return }
             gameFeedback.playInterface(.select, settings: appSettings.settings)
             withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
                 selectedCandidateID = candidate.id
@@ -479,7 +498,7 @@ struct RewardSelectionView: View {
                 isLearningInputActive = isActive
             }
         ) { grade in
-            gameSession.send(.completeRewardLearning(
+            gameSession.sendChecked(.completeRewardLearning(
                 candidateID: candidate.id,
                 grade: grade
             ))
@@ -487,7 +506,8 @@ struct RewardSelectionView: View {
     }
 
     private func beginDetailPress(for candidateID: String) {
-        guard detailPressTask == nil, inspectedCandidateID == nil else { return }
+        guard !isResolving, !isPresentationClockSuspended,
+              detailPressTask == nil, inspectedCandidateID == nil else { return }
         detailPressTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
@@ -563,33 +583,47 @@ struct RewardSelectionView: View {
     }
 
     private func confirmSelection() {
-        guard let selectedCandidateID, !isResolving else { return }
+        guard let selectedCandidateID, !isResolving, !isPresentationClockSuspended,
+              pendingLearningCandidate == nil else { return }
         guard let selectedIndex = candidates.firstIndex(where: { $0.id == selectedCandidateID }) else {
             return
         }
+        cancelDetailPress(playsCloseSound: false)
         withAnimation(.easeInOut(duration: 0.45)) { isResolving = true }
         setRewardState(.resolving(selectedIndex: selectedIndex))
         transitionTask?.cancel()
         transitionTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(appSettings.reducedMotion ? 20 : 460))
-            guard !Task.isCancelled else { return }
+            guard await waitForPresentation(milliseconds: appSettings.reducedMotion ? 20 : 460) else { return }
             setRewardState(.resolved(selectedIndex: selectedIndex))
-            try? await Task.sleep(for: .milliseconds(appSettings.reducedMotion ? 20 : 390))
-            guard !Task.isCancelled else { return }
+            guard await waitForPresentation(milliseconds: appSettings.reducedMotion ? 20 : 390) else { return }
 
             withAnimation(.easeOut(duration: appSettings.reducedMotion ? 0 : 0.18)) {
                 isSelectionInterfaceVisible = false
             }
-            try? await Task.sleep(for: .milliseconds(appSettings.reducedMotion ? 20 : 190))
-            guard !Task.isCancelled else { return }
+            guard await waitForPresentation(milliseconds: appSettings.reducedMotion ? 20 : 190) else { return }
 
             isLearningInputActive = true
-            try? await Task.sleep(for: .milliseconds(appSettings.reducedMotion ? 20 : 230))
-            guard !Task.isCancelled else { return }
+            guard await waitForPresentation(milliseconds: appSettings.reducedMotion ? 20 : 230) else { return }
             withAnimation(.easeIn(duration: appSettings.reducedMotion ? 0 : 0.2)) {
-                _ = gameSession.send(.selectReward(selectedCandidateID))
+                if !gameSession.sendChecked(.selectReward(selectedCandidateID)) {
+                    // A failed save leaves the session unchanged. Restore the
+                    // choices instead of waiting for a learning view that cannot exist.
+                    isLearningInputActive = false
+                    isResolving = false
+                    isSelectionInterfaceVisible = true
+                    setRewardState(.choosing)
+                }
             }
+            transitionTask = nil
         }
+    }
+
+    private func waitForPresentation(milliseconds: Int) async -> Bool {
+        await waitForDescentPresentation(
+            milliseconds: milliseconds,
+            isSuspended: { isPresentationClockSuspended },
+            isCurrent: { hasInitializedPresentation }
+        )
     }
 
     private func setRewardState(_ state: RealityRewardPresentationState) {

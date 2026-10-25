@@ -200,7 +200,7 @@ struct ExpansionFlowView: View {
                 sourceCode: "제6층 · 출력 저하 기록",
                 discoveryText: "적의 다음 타격을 약화시키는 디버프 주문입니다. 문양을 익힌 뒤 출전 가방에서 사용 여부를 선택하세요.",
                 presentation: .standard, tutorialSequence: nil, failureMechanic: nil) { grade in
-                    gameSession.send(.learnExpansionDebuff(grade))
+                    gameSession.sendChecked(.learnExpansionDebuff(grade))
                 }
         case .complete:
             VStack(spacing: 20) {

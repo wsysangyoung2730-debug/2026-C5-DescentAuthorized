@@ -94,7 +94,7 @@ struct Floor10TutorialView: View {
             tutorialSequence: spell.id == .afterglowErasure ? .afterglowDiscovery : nil,
             failureMechanic: tutorialMechanic(for: spell.id)
         ) { grade in
-            gameSession.send(.completeScrollLearning(spell: spell.id, grade: grade))
+            gameSession.sendChecked(.completeScrollLearning(spell: spell.id, grade: grade))
         }
     }
 

@@ -35,11 +35,12 @@ struct Floor8ExplorationView: View {
                             tutorialSequence: nil,
                             failureMechanic: nil
                         ) { grade in
-                            gameSession.send(.completeScrollLearning(
+                            guard gameSession.sendChecked(.completeScrollLearning(
                                 spell: .basicBarrier,
                                 grade: grade
-                            ))
+                            )) else { return false }
                             completion()
+                            return true
                         }
                     },
                     entranceContent: {
@@ -61,7 +62,7 @@ struct Floor8ExplorationView: View {
                     tutorialSequence: nil,
                     failureMechanic: nil
                 ) { grade in
-                    gameSession.send(.completeScrollLearning(
+                    gameSession.sendChecked(.completeScrollLearning(
                         spell: .sealRelease,
                         grade: grade
                     ))
