@@ -1,0 +1,125 @@
+warning: /Users/sangyoung/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /Users/sangyoung/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /Users/sangyoung/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'c5-final-assets': failed storing manifest for 'c5-final-assets' in cache: attempt to write a readonly database
+Building for debugging...
+[Computing dependencies]
+[Provisioning 2 / 5]
+[Constructing description]
+[Pre-planning 1 / 124]
+[Planning 1 / 124]
+[Planning deferred tasks]
+[Finalizing plan]
+[Constructing 1 / 271]
+[Constructing 101 / 271]
+[Writing build description]
+[Starting]
+[7 / 67]
+[21 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[23 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[25 / 67] DescentAuthorizedCore-product
+[27 / 67] DescentAuthorizedCore
+[29 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[34 / 67] DescentAuthorizedCore
+[36 / 67] DescentAuthorizedCore
+[36 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[37 / 67]
+[37 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[37 / 67]
+[38 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[39 / 67]
+[39 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[39 / 67]
+[39 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[39 / 67]
+[40 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[42 / 67] DescentAuthorizedCore_DescentAuthorizedCore
+[42 / 67] DescentAuthorizedCore
+[42 / 67]
+[42 / 68] DescentAuthorizedCore
+[43 / 68] DescentAuthorizedCore
+[43 / 70] DescentAuthorizedCore
+[43 / 76] DescentAuthorizedCore
+[43 / 82]
+[43 / 113]
+[52 / 116]
+[53 / 116]
+[55 / 116]
+[59 / 116]
+[62 / 116]
+[63 / 116]
+[64 / 116]
+[65 / 116]
+[68 / 116]
+[69 / 116]
+[70 / 116]
+[71 / 116]
+[72 / 116]
+[74 / 116]
+[77 / 116]
+[78 / 116]
+[79 / 116]
+[80 / 116]
+[91 / 116] DescentAuthorizedCore
+[92 / 116] DescentAuthorizedCore
+[93 / 116] DescentAuthorizedCore
+[97 / 116] DescentAuthorizedCore
+[99 / 116]
+[99 / 116] DescentAuthorizedCore
+[100 / 116] DescentAuthorizedCore
+[101 / 116] DescentAuthorizedCore
+[101 / 116]
+[105 / 117]
+[105 / 117] DescentAuthorizedCore-product
+[105 / 117]
+[105 / 117] DescentAuthorizedCore-product
+[106 / 117] DescentAuthorizedCore-product
+[106 / 117]
+[106 / 117] DescentAuthorizedCoreTests-product
+[106 / 118] DescentAuthorizedCoreTests-product
+[106 / 119] DescentAuthorizedCoreTests-product
+[117 / 160]
+[118 / 160]
+[120 / 160]
+[122 / 160]
+[125 / 160]
+[126 / 160]
+[127 / 160]
+[128 / 160]
+[130 / 160]
+[131 / 160]
+[132 / 160]
+[133 / 160]
+[134 / 160]
+[135 / 160]
+[136 / 160]
+[137 / 160]
+[138 / 160]
+[148 / 160] DescentAuthorizedCoreTests-product
+[150 / 160] DescentAuthorizedCoreTests-product
+[151 / 160] DescentAuthorizedCoreTests-product
+[154 / 160] DescentAuthorizedCoreTests-product
+[154 / 160] AllIncludingTests
+[154 / 160] DescentAuthorizedCoreTests-product
+[154 / 160] AllIncludingTests
+[155 / 160] DescentAuthorizedCoreTests-product
+[156 / 160] DescentAuthorizedCoreTests-product
+[157 / 160] DescentAuthorizedCoreTests-product
+[158 / 160] DescentAuthorizedCoreTests-product
+[160 / 160] DescentAuthorizedCoreTests-product
+Build complete! (1,012.34초)
+Test Suite 'Selected tests' started at 2026-10-25 14:15:28.670.
+Test Suite 'DescentAuthorizedCoreTests.xctest' started at 2026-10-25 14:15:28.744.
+Test Suite 'GateOpeningHandoffTests' started at 2026-10-25 14:15:28.744.
+Test Case '-[DescentAuthorizedCoreTests.GateOpeningHandoffTests testFailedSaveKeepsApprovalAndRetryPersistsEachGateExactlyOnce]' started.
+Test Case '-[DescentAuthorizedCoreTests.GateOpeningHandoffTests testFailedSaveKeepsApprovalAndRetryPersistsEachGateExactlyOnce]' passed (0.434 seconds).
+Test Case '-[DescentAuthorizedCoreTests.GateOpeningHandoffTests testLeavingAnInterruptedOpeningDiscardsOnlyThatPendingSubmission]' started.
+Test Case '-[DescentAuthorizedCoreTests.GateOpeningHandoffTests testLeavingAnInterruptedOpeningDiscardsOnlyThatPendingSubmission]' passed (0.001 seconds).
+Test Case '-[DescentAuthorizedCoreTests.GateOpeningHandoffTests testOpeningAndPreviewDoNotPersistBeforeHandoff]' started.
+Test Case '-[DescentAuthorizedCoreTests.GateOpeningHandoffTests testOpeningAndPreviewDoNotPersistBeforeHandoff]' passed (0.001 seconds).
+Test Suite 'GateOpeningHandoffTests' passed at 2026-10-25 14:15:29.188.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.437 (0.444) seconds
+Test Suite 'DescentAuthorizedCoreTests.xctest' passed at 2026-10-25 14:15:29.192.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.437 (0.448) seconds
+Test Suite 'Selected tests' passed at 2026-10-25 14:15:29.192.
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.437 (0.522) seconds

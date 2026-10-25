@@ -1,0 +1,16 @@
+PASS 900x600 stages=1 columns=240/347/240 pad=273x350 nodeGap=68
+PASS 900x600 stages=2 columns=240/347/240 pad=263x338 nodeGap=66
+PASS 960x600 stages=1 columns=256/370/256 pad=273x350 nodeGap=68
+PASS 960x600 stages=2 columns=256/370/256 pad=263x338 nodeGap=66
+PASS 1024x600 stages=1 columns=273/395/273 pad=273x350 nodeGap=68
+PASS 1024x600 stages=2 columns=273/395/273 pad=263x338 nodeGap=66
+PASS 1024x768 stages=1 columns=273/395/273 pad=395x507 nodeGap=99
+PASS 1024x768 stages=2 columns=273/395/273 pad=390x500 nodeGap=98
+PASS 1180x820 stages=1 columns=314/455/314 pad=441x566 nodeGap=111
+PASS 1180x820 stages=2 columns=314/455/314 pad=430x552 nodeGap=108
+PASS 1366x600 stages=1 columns=350/556/350 pad=273x350 nodeGap=68
+PASS 1366x600 stages=2 columns=350/556/350 pad=263x338 nodeGap=66
+PASS 1366x1024 stages=1 columns=350/556/350 pad=556x713 nodeGap=140
+PASS 1366x1024 stages=2 columns=350/556/350 pad=556x713 nodeGap=140
+PASS 2048x1152 stages=1 columns=350/590/350 pad=590x756 nodeGap=148
+PASS 2048x1152 stages=2 columns=350/590/350 pad=590x756 nodeGap=148
