@@ -169,8 +169,8 @@ struct Floor8ExplorationView: View {
             presentation: GateSealGlyphPresentation(),
                 sceneController: sceneController, floorNumber: 8, destinationTitle: "관측 본실로"
         ) { submission in
-            guard submission.evaluation.succeeded else { return }
-            gameSession.send(.releaseObservationDoor)
+            guard submission.evaluation.succeeded else { return false }
+            return gameSession.sendChecked(.releaseObservationDoor)
         }
     }
 

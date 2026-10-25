@@ -186,8 +186,8 @@ struct ExpansionFlowView: View {
                 presentation: GateSealGlyphPresentation(),
                 sceneController: sceneController, floorNumber: current.floorNumber, destinationTitle: "관리자 구역으로"
             ) { submission in
-                guard submission.evaluation.succeeded else { return }
-                gameSession.send(.releaseExpansionSeal(submission.evaluation.grade))
+                guard submission.evaluation.succeeded else { return false }
+                return gameSession.sendChecked(.releaseExpansionSeal(submission.evaluation.grade))
             }
         case .reward:
             RewardSelectionView(floorNumber: current.floorNumber, sceneController: sceneController,

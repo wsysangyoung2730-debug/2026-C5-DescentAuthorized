@@ -73,8 +73,8 @@ struct LowerFloorFlowView: View {
                     spell: SpellCatalog.middleDoor(floor: current.floorNumber, residualTransfer: current.stage == .residualGate), inputPreference: appSettings.inputPreference,
                     availableMana: 100, availableStrokes: 2, presentation: GateSealGlyphPresentation(), sceneController: sceneController, floorNumber: current.floorNumber,
                     destinationTitle: current.stage == .residualGate ? "잔류체 B 구역으로" : "관리자 구역으로") { submission in
-                        guard submission.evaluation.succeeded else { return }
-                        gameSession.send(.releaseExpansionSeal(submission.evaluation.grade))
+                        guard submission.evaluation.succeeded else { return false }
+                        return gameSession.sendChecked(.releaseExpansionSeal(submission.evaluation.grade))
                     }
             }
         case .recordReward, .reward:

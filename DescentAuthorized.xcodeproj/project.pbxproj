@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C21400000000000000000003 /* GateOpeningHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21400000000000000000004 /* GateOpeningHandoff.swift */; };
 		C21400000000000000000001 /* DescentSealPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21400000000000000000002 /* DescentSealPresentation.swift */; };
 		C21100000000000000000001 /* BossRoomSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21100000000000000000002 /* BossRoomSweep.swift */; };
 		C21100000000000000000003 /* BossRoomSweepTracks.json in Resources */ = {isa = PBXBuildFile; fileRef = C21100000000000000000004 /* BossRoomSweepTracks.json */; };
@@ -119,6 +120,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		C21400000000000000000004 /* GateOpeningHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/GateOpeningHandoff.swift"; sourceTree = SOURCE_ROOT; };
 		C21400000000000000000002 /* DescentSealPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/DescentSealPresentation.swift"; sourceTree = SOURCE_ROOT; };
 		C21100000000000000000002 /* BossRoomSweep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/BossRoomSweep.swift"; sourceTree = SOURCE_ROOT; };
 		C21100000000000000000004 /* BossRoomSweepTracks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "DescentAuthorized/Core/Resources/BossRoomSweepTracks.json"; sourceTree = SOURCE_ROOT; };
@@ -260,6 +262,7 @@
 			isa = PBXGroup;
 			children = (
 				C21400000000000000000002 /* DescentSealPresentation.swift */,
+				C21400000000000000000004 /* GateOpeningHandoff.swift */,
 				C21100000000000000000002 /* BossRoomSweep.swift */,
 				C21100000000000000000004 /* BossRoomSweepTracks.json */,
 				C54200000000000000000001 /* LowerFloorContracts.swift */,
@@ -610,6 +613,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C21400000000000000000001 /* DescentSealPresentation.swift in Sources */,
+				C21400000000000000000003 /* GateOpeningHandoff.swift in Sources */,
 				C21100000000000000000001 /* BossRoomSweep.swift in Sources */,
 				8BC69DD738E24D3313DA17C1 /* RealityCombatEffectLibrary.swift in Sources */,
 				4D90A4C073247C9BE134FFE2 /* CombatEffectCatalog.swift in Sources */,

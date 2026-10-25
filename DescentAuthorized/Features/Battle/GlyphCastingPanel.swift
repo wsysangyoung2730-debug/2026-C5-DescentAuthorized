@@ -28,10 +28,6 @@ struct GateSealGlyphPresentation {
     }
 }
 
-private enum GateOpeningStage: Equatable {
-    case idle, fadingInput, openingDoor, showingPreview, loading, finished
-}
-
 private struct GateOpeningPlaybackKey: Equatable {
     let stage: GateOpeningStage
     let suspended: Bool
@@ -48,19 +44,17 @@ struct GateSealInteractionView: View {
     var sceneController: RealitySceneController? = nil
     var floorNumber: Int = 8
     var destinationTitle: String = "다음 구역"
-    let onCast: (GlyphCastSubmission) -> Void
+    let onCast: (GlyphCastSubmission) -> Bool
     @EnvironmentObject private var appSettings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.isGlyphInputSuspended) private var isInputSuspended
     @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
-    @State private var openingStage = GateOpeningStage.idle
+    @State private var opening = GateOpeningHandoff<GlyphCastSubmission>()
     @State private var openingDelayElapsed: TimeInterval = 0
     @State private var doorOpeningStarted = false
-    @State private var pendingSubmission: GlyphCastSubmission?
-
-    private var isOpening: Bool { openingStage != .idle }
-    private var isLoading: Bool { openingStage == .loading || openingStage == .finished }
+    private var isOpening: Bool { opening.isOpening }
+    private var isLoading: Bool { opening.isLoading }
     private var openingIsSuspended: Bool { isInputSuspended || scenePhase != .active }
 
     var body: some View {
@@ -111,11 +105,10 @@ struct GateSealInteractionView: View {
                         gateSealPresentation: presentation,
                         onCast: { submission in
                             guard !openingIsSuspended, !isOpening else { return }
-                            guard submission.evaluation.succeeded else { onCast(submission); return }
-                            pendingSubmission = submission
+                            guard submission.evaluation.succeeded else { _ = onCast(submission); return }
                             openingDelayElapsed = 0
                             doorOpeningStarted = false
-                            withAnimation(.easeOut(duration: 0.28)) { openingStage = .fadingInput }
+                            withAnimation(.easeOut(duration: 0.28)) { opening.approve(submission) }
                         }
                     )
                     .frame(width: contentWidth)
@@ -128,13 +121,30 @@ struct GateSealInteractionView: View {
                 if isLoading {
                     LoadingScreenView(context: floorNumber == 8 ? .floor8 : .expansion(floorNumber), progress: 0.1, tip: "봉인이 해제되었습니다. 다음 구역으로 이동합니다.")
                 }
+                if opening.canRetry {
+                    VStack(spacing: 18) {
+                        Text("승인된 문양을 유지했습니다.\n다음 구역으로 이동을 다시 진행해 주세요.")
+                            .foregroundStyle(DAColor.body)
+                            .multilineTextAlignment(.center)
+                        Button("이동 다시 시도") {
+                            guard !openingIsSuspended else { return }
+                            advanceOpening()
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(DAColor.magic)
+                        .disabled(openingIsSuspended)
+                        .accessibilityIdentifier("gate.retryHandoff")
+                    }
+                    .padding(28)
+                    .background(.black.opacity(0.9), in: RoundedRectangle(cornerRadius: 12))
+                }
             }
         }
         .accessibilityElement(children: .contain)
         .onChange(of: openingIsSuspended, initial: true) { _, suspended in
             sceneController?.setDescentOpeningSuspended(suspended)
         }
-        .task(id: GateOpeningPlaybackKey(stage: openingStage, suspended: openingIsSuspended)) {
+        .task(id: GateOpeningPlaybackKey(stage: opening.stage, suspended: openingIsSuspended)) {
             guard !openingIsSuspended else { return }
             sceneController?.setDescentOpeningSuspended(false)
             await continueOpening()
@@ -153,14 +163,14 @@ struct GateSealInteractionView: View {
 
     @MainActor
     private func continueOpening() async {
-        guard let submission = pendingSubmission else { return }
+        guard opening.pendingSubmission != nil else { return }
         let reduced = appSettings.reducedMotion || systemReduceMotion
-        switch openingStage {
-        case .idle, .finished:
+        switch opening.stage {
+        case .idle, .retry, .finished:
             return
         case .fadingInput:
             guard await waitForOpeningDelay(0.3) else { return }
-            advanceOpening(to: .openingDoor)
+            advanceOpening()
         case .openingDoor:
             if let sceneController {
                 if !doorOpeningStarted {
@@ -172,32 +182,31 @@ struct GateSealInteractionView: View {
                 guard !Task.isCancelled else { return }
                 guard opened else {
                     sceneController.setDescentPresentation(.inactive, reducedMotion: reduced)
-                    pendingSubmission = nil
+                    opening.reset()
                     doorOpeningStarted = false
-                    advanceOpening(to: .idle)
+                    openingDelayElapsed = 0
                     return
                 }
                 sceneController.setDescentPresentation(.open, reducedMotion: reduced)
             }
             guard !Task.isCancelled else { return }
-            advanceOpening(to: .showingPreview)
+            advanceOpening()
         case .showingPreview:
             guard await waitForOpeningDelay(reduced ? 0.45 : 1.4) else { return }
-            advanceOpening(to: .loading)
+            advanceOpening()
         case .loading:
             guard await waitForOpeningDelay(0.25) else { return }
-            // Consume before dispatch: a cover returning or a repeated task must
-            // never send the successful spell a second time.
-            pendingSubmission = nil
-            advanceOpening(to: .finished)
-            sceneController?.setDescentPresentation(.inactive, reducedMotion: reduced)
-            onCast(submission)
+            // Only a saved handoff consumes approval. Failure keeps the open
+            // door and offers retry; repeated tasks cannot dispatch it again.
+            if opening.commit(using: onCast) {
+                sceneController?.setDescentPresentation(.inactive, reducedMotion: reduced)
+            }
         }
     }
 
-    private func advanceOpening(to stage: GateOpeningStage) {
+    private func advanceOpening() {
         openingDelayElapsed = 0
-        openingStage = stage
+        opening.advancePresentation()
     }
 
     @MainActor
