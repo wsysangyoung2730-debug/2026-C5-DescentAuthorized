@@ -931,6 +931,7 @@ struct DemoFlowView: View {
     private func synchronizeBossSweepSuspension() {
         sceneController.setBossRoomSweepSuspended(isBossSweepSuspended)
         sceneController.setDescentOpeningSuspended(isBossSweepSuspended)
+        sceneController.setRewardPresentationSuspended(isBossSweepSuspended)
     }
 
     private var isBossSweepSuspended: Bool {

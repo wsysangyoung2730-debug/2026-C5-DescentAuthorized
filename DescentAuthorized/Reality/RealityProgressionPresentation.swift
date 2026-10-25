@@ -69,11 +69,14 @@ final class RealityProgressionVFXRenderer {
     private var transitionGeneration = 0
     private var rewardAppearanceTask: Task<Void, Never>?
     private var rewardIdleTask: Task<Void, Never>?
+    private var rewardPresentationSuspended = false
+    private var rewardAnimationControllers: [AnimationPlaybackController] = []
     private var authoredRewardPlayer: AuthoredRewardPlayer?
     private(set) var rewardMotionError: String?
     var onRewardAppearanceCompleted: (() -> Void)?
 
     func attach(to registry: RealityEntityRegistry, bundle: Bundle = .main) {
+        stopRewardAnimations()
         doorGeneration += 1
         doorOpeningTask?.cancel()
         doorOpeningTask = nil
@@ -98,6 +101,7 @@ final class RealityProgressionVFXRenderer {
         if registry.descriptor?.rewardMotionAsset != nil {
             do {
                 authoredRewardPlayer = try AuthoredRewardPlayer(registry: registry, bundle: bundle)
+                authoredRewardPlayer?.setSuspended(rewardPresentationSuspended)
                 authoredRewardPlayer?.close()
             }
             catch { rewardMotionError = "두루마리 모션 데이터 또는 장치 연결을 확인해 주세요: \(error.localizedDescription)" }
@@ -238,6 +242,7 @@ final class RealityProgressionVFXRenderer {
         reducedMotion: Bool
     ) {
         guard registry.root != nil else { return }
+        stopRewardAnimations()
         rewardAppearanceTask?.cancel()
         rewardAppearanceTask = nil
         rewardIdleTask?.cancel()
@@ -281,9 +286,11 @@ final class RealityProgressionVFXRenderer {
                 animateRewardStandAppearance(in: registry, reducedMotion: reducedMotion)
             }
             rewardAppearanceTask = Task { @MainActor [weak self] in
-                do { try await Task.sleep(for: .seconds(RealityRewardTransitionTiming.scrollDuration(at: 2, reducedMotion: reducedMotion))) }
-                catch { return }
-                guard let self, self.transitionGeneration == generation else { return }
+                guard let self,
+                      await self.waitForRewardDelay(
+                        RealityRewardTransitionTiming.scrollDuration(at: 2, reducedMotion: reducedMotion),
+                        generation: generation
+                      ) else { return }
                 self.onRewardAppearanceCompleted?()
             }
             for (index, role) in roles.enumerated() {
@@ -292,9 +299,8 @@ final class RealityProgressionVFXRenderer {
                 hidden.translation.z -= reducedMotion ? 0 : 0.44
                 hidden.scale *= reducedMotion ? 1 : 0.68
                 entity.transform = hidden
-                entity.move(
+                moveReward(entity,
                     to: base,
-                    relativeTo: entity.parent,
                     duration: RealityRewardTransitionTiming.scrollDuration(
                         at: index,
                         reducedMotion: reducedMotion
@@ -315,9 +321,8 @@ final class RealityProgressionVFXRenderer {
                     destination.translation.z -= reducedMotion ? 0 : 0.22
                     destination.scale = SIMD3(repeating: reducedMotion ? 0.01 : 0.04)
                 }
-                entity.move(
+                moveReward(entity,
                     to: destination,
-                    relativeTo: entity.parent,
                     duration: reducedMotion ? 0.01 : 0.42,
                     timingFunction: .easeInOut
                 )
@@ -335,6 +340,7 @@ final class RealityProgressionVFXRenderer {
     }
 
     func reset() {
+        stopRewardAnimations()
         doorGeneration += 1
         doorOpeningTask?.cancel()
         doorOpeningTask = nil
@@ -397,7 +403,7 @@ final class RealityProgressionVFXRenderer {
                     target.translation.z -= reducedMotion ? 0 : 0.22
                     target.scale *= 0.04
                 }
-                entity.move(to: target, relativeTo: entity.parent,
+                moveReward(entity, to: target,
                             duration: reducedMotion ? 0.01 : 0.42, timingFunction: .easeInOut)
             }
             if case .resolved = state {
@@ -442,6 +448,41 @@ final class RealityProgressionVFXRenderer {
 
     func setDoorOpeningSuspended(_ suspended: Bool) {
         doorOpeningSuspended = suspended
+    }
+
+    func setRewardPresentationSuspended(_ suspended: Bool) {
+        rewardPresentationSuspended = suspended
+        authoredRewardPlayer?.setSuspended(suspended)
+        rewardAnimationControllers.removeAll { $0.isComplete || !$0.isValid }
+        for controller in rewardAnimationControllers {
+            if suspended { controller.pause() } else { controller.resume() }
+        }
+    }
+
+    private func stopRewardAnimations() {
+        for controller in rewardAnimationControllers { controller.stop() }
+        rewardAnimationControllers.removeAll()
+    }
+
+    private func moveReward(
+        _ entity: Entity,
+        to target: Transform,
+        duration: TimeInterval,
+        timingFunction: AnimationTimingFunction
+    ) {
+        rewardAnimationControllers.removeAll { $0.isComplete || !$0.isValid }
+        let controller = entity.move(to: target, relativeTo: entity.parent,
+                                     duration: duration, timingFunction: timingFunction)
+        rewardAnimationControllers.append(controller)
+        if rewardPresentationSuspended { controller.pause() }
+    }
+
+    private func waitForRewardDelay(_ duration: TimeInterval, generation: Int) async -> Bool {
+        await waitForDescentPresentation(
+            milliseconds: Int((duration * 1_000).rounded()),
+            isSuspended: { self.rewardPresentationSuspended || UIApplication.shared.applicationState != .active },
+            isCurrent: { self.transitionGeneration == generation }
+        )
     }
 
     func waitForDoorOpening() async -> Bool {
@@ -538,9 +579,8 @@ final class RealityProgressionVFXRenderer {
         hidden.translation.z -= reducedMotion ? 0 : 0.1
         hidden.scale *= reducedMotion ? 1 : 0.97
         entity.transform = hidden
-        entity.move(
+        moveReward(entity,
             to: base,
-            relativeTo: entity.parent,
             duration: reducedMotion ? 0.01 : 0.62,
             timingFunction: .easeOut
         )
@@ -563,18 +603,13 @@ final class RealityProgressionVFXRenderer {
                     target.translation.z += isRaised
                         ? 0.018 + Float(index) * 0.004
                         : -0.006
-                    entity.move(
+                    self.moveReward(entity,
                         to: target,
-                        relativeTo: entity.parent,
                         duration: 1.25,
                         timingFunction: .easeInOut
                     )
                 }
-                do {
-                    try await Task.sleep(for: .milliseconds(1_250))
-                } catch {
-                    return
-                }
+                guard await self.waitForRewardDelay(1.25, generation: generation) else { return }
                 isRaised.toggle()
             }
         }
@@ -650,6 +685,8 @@ private final class AuthoredRewardPlayer {
     private let frames: Int
     private var task: Task<Void, Never>?
     private var generation = 0
+    private var isSuspended = false
+    private var playbackClock = CombatPresentationClock()
 
     init(registry: RealityEntityRegistry, bundle: Bundle) throws {
         guard let asset = registry.descriptor?.rewardMotionAsset,
@@ -698,6 +735,11 @@ private final class AuthoredRewardPlayer {
         task = nil
     }
 
+    func setSuspended(_ suspended: Bool) {
+        isSuspended = suspended
+        playbackClock.setSuspended(suspended, at: ProcessInfo.processInfo.systemUptime)
+    }
+
     func close() {
         cancel()
         apply(sample: 0)
@@ -718,16 +760,16 @@ private final class AuthoredRewardPlayer {
         let generation = generation
         task = Task { @MainActor [weak self] in
             guard let self else { return }
-            let clock = ContinuousClock()
-            let start = clock.now
+            let start = self.playbackClock.time(at: ProcessInfo.processInfo.systemUptime)
             while !Task.isCancelled, self.generation == generation {
-                let components = start.duration(to: clock.now).components
-                let elapsed = Double(components.seconds) + Double(components.attoseconds) / 1e18
-                let sample = min(elapsed * self.fps, Double(self.frames - 1))
-                self.apply(sample: sample)
-                if sample >= Double(self.frames - 1) {
-                    completion()
-                    return
+                if !self.isSuspended, UIApplication.shared.applicationState == .active {
+                    let elapsed = max(0, self.playbackClock.time(at: ProcessInfo.processInfo.systemUptime) - start)
+                    let sample = min(elapsed * self.fps, Double(self.frames - 1))
+                    self.apply(sample: sample)
+                    if sample >= Double(self.frames - 1) {
+                        completion()
+                        return
+                    }
                 }
                 do { try await Task.sleep(for: .milliseconds(16)) }
                 catch { return }

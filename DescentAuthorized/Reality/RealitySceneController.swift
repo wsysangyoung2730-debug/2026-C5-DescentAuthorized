@@ -176,6 +176,7 @@ final class RealitySceneController: ObservableObject {
     private var requestedEnemyPreviewVisibility = true
     private var requestedDescentState: RealityDescentPresentationState = .inactive
     private var requestedRewardState: RealityRewardPresentationState = .inactive
+    private var isRewardPresentationSuspended = false
     private var pendingCombatCues: [RealityCombatCue] = []
     private let erasureZoneRenderer = RealityErasureZoneRenderer()
     private let combatVFXRenderer = RealityCombatVFXRenderer()
@@ -1249,6 +1250,11 @@ final class RealitySceneController: ObservableObject {
         progressionVFXRenderer.setDoorOpeningSuspended(suspended)
     }
 
+    func setRewardPresentationSuspended(_ suspended: Bool) {
+        isRewardPresentationSuspended = suspended
+        progressionVFXRenderer.setRewardPresentationSuspended(suspended)
+    }
+
     func setRewardPresentation(
         _ state: RealityRewardPresentationState,
         reducedMotion: Bool
@@ -1267,6 +1273,8 @@ final class RealitySceneController: ObservableObject {
                     guard self.requestedRewardState == .appearing else { return }
                     if case .failed = self.loadState { return }
                     if case .ready(let readyScene) = self.loadState, readyScene == sceneID,
+                       !self.isRewardPresentationSuspended,
+                       UIApplication.shared.applicationState == .active,
                        self.isReady(sceneID: sceneID, cameraPreset: .rewardSelection) {
                         self.progressionVFXRenderer.presentReward(.appearing, registry: self.registry, reducedMotion: reducedMotion)
                         return
