@@ -89,6 +89,8 @@ private enum GameAudioAsset: CaseIterable, Hashable {
             true
         }
     }
+
+    var usesVariableRate: Bool { self == .barrierActivate }
 }
 
 private struct EffectPlayback {
@@ -497,8 +499,9 @@ final class GameFeedbackManager: ObservableObject {
             return
         }
 
-        player.enableRate = true
-        player.rate = playback.rate
+        if playback.asset.usesVariableRate {
+            player.rate = playback.rate
+        }
         player.volume = playback.volume
         player.currentTime = 0
         player.play()
@@ -635,6 +638,10 @@ final class GameFeedbackManager: ObservableObject {
         guard let player = try? AVAudioPlayer(contentsOf: url) else {
             missingResources.insert(asset)
             return nil
+        }
+        // Configure the rate processor before this player is prepared or added to its pool.
+        if asset.usesVariableRate {
+            player.enableRate = true
         }
         return player
     }
