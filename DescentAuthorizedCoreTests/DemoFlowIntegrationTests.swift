@@ -5,8 +5,9 @@ final class DemoFlowIntegrationTests: XCTestCase {
     func testRecordsPreparationWaitsForExplicitStartAndSurvivesRestore() throws {
         var seed = GameProgress.newGame
         seed.furthestCheckpoint = .recordsBattle
-        var session = DemoGameSession(progress: seed)
-        _ = try session.handle(.travelToCheckpoint(.recordsBattle))
+        var controller = GameProgressionController(progress: seed)
+        _ = try controller.travel(to: .recordsBattle)
+        var session = DemoGameSession(progress: controller.progress)
         XCTAssertEqual(session.progress.currentScene, .floor9RecordsPreparation)
         XCTAssertThrowsError(try session.handle(.beginRecordsBattle))
         XCTAssertNil(session.encounter)

@@ -5,8 +5,9 @@ final class TutorialRuntimeTests: XCTestCase {
     func testLoadoutGuideResumesEveryPageWithoutStartingEncounter() throws {
         var seed = GameProgress.newGame
         seed.furthestCheckpoint = .recordsBattle
-        var session = DemoGameSession(progress: seed)
-        _ = try session.handle(.travelToCheckpoint(.recordsBattle))
+        var controller = GameProgressionController(progress: seed)
+        _ = try controller.travel(to: .recordsBattle)
+        var session = DemoGameSession(progress: controller.progress)
         let spells = session.progress.equippedSpells
         let store = InMemoryGameSaveStore()
         _ = try session.handle(.beginTutorial(sequence: .floor9Loadout, step: .loadoutOverview))

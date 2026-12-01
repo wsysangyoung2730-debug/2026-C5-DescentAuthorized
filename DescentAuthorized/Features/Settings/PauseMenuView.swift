@@ -87,7 +87,7 @@ struct PauseMenuView: View {
                 .padding(8)
 
             Group {
-                if mode == .overview {
+                if mode == .overview || !gameSession.progress.canManuallyTravelToCheckpoints {
                     ScrollView {
                         overviewContent
                     }
@@ -133,15 +133,17 @@ struct PauseMenuView: View {
                     }
                 }
 
-                actionRow(
-                    title: "체크포인트 이동",
-                    detail: "해금한 절차 지점 선택",
-                    systemImage: "point.topleft.down.to.point.bottomright.curvepath",
-                    tint: PausePalette.magic
-                ) {
-                    gameFeedback.playInterface(.select, settings: appSettings.settings)
-                    selectedCheckpoint = gameSession.progress.checkpoint
-                    mode = .checkpoints
+                if gameSession.progress.canManuallyTravelToCheckpoints {
+                    actionRow(
+                        title: "체크포인트 이동",
+                        detail: "해금한 절차 지점 선택",
+                        systemImage: "point.topleft.down.to.point.bottomright.curvepath",
+                        tint: PausePalette.magic
+                    ) {
+                        gameFeedback.playInterface(.select, settings: appSettings.settings)
+                        selectedCheckpoint = gameSession.progress.checkpoint
+                        mode = .checkpoints
+                    }
                 }
 
                 actionRow(
@@ -353,9 +355,7 @@ struct PauseMenuView: View {
     }
 
     private var unlockedCheckpoints: [CheckpointID] {
-        CheckpointID.allCases.filter {
-            $0.progressionIndex <= gameSession.progress.furthestCheckpoint.progressionIndex
-        }
+        CheckpointID.allCases.filter { gameSession.progress.canManuallyTravel(to: $0) }
     }
 
     private var checkpointTitle: String {
@@ -375,7 +375,7 @@ struct PauseMenuView: View {
     }
 
     private func travelToSelectedCheckpoint() {
-        guard let selectedCheckpoint else { return }
+        guard let selectedCheckpoint, gameSession.progress.canManuallyTravel(to: selectedCheckpoint) else { return }
         gameFeedback.playInterface(.confirm, settings: appSettings.settings)
         onTravelToCheckpoint(selectedCheckpoint)
         dismiss()

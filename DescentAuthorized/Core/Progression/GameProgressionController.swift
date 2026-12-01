@@ -705,7 +705,7 @@ struct GameProgressionController: Sendable {
     }
 
     mutating func travel(to checkpoint: CheckpointID) throws -> [ProgressionEvent] {
-        guard checkpoint.progressionIndex <= progress.furthestCheckpoint.progressionIndex else {
+        guard progress.hasReached(checkpoint) else {
             throw ProgressionError.requirementMissing("unlocked checkpoint")
         }
 

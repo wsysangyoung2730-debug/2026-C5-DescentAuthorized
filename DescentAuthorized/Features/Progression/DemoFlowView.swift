@@ -354,6 +354,7 @@ struct DemoFlowView: View {
     }
 
     private func beginCheckpointTravel(to checkpoint: CheckpointID) {
+        guard gameSession.progress.canManuallyTravel(to: checkpoint) else { return }
         cancelBossSweep()
         checkpointTravelTask?.cancel()
         let context = checkpoint.loadingContext
