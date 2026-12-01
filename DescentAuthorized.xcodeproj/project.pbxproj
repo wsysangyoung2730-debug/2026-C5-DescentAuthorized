@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		C21400000000000000000003 /* GateOpeningHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21400000000000000000004 /* GateOpeningHandoff.swift */; };
+		C574DAC0FF531C20657B324A /* ActOneLeaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 266EF05C8937EA5664E23E09 /* ActOneLeaderboard.swift */; };
 		C21600000000000000000001 /* NarrativeCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21600000000000000000002 /* NarrativeCompletion.swift */; };
 		C21400000000000000000001 /* DescentSealPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21400000000000000000002 /* DescentSealPresentation.swift */; };
 		C21100000000000000000001 /* BossRoomSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21100000000000000000002 /* BossRoomSweep.swift */; };
@@ -123,6 +124,7 @@
 
 /* Begin PBXFileReference section */
 		C21400000000000000000004 /* GateOpeningHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/GateOpeningHandoff.swift"; sourceTree = SOURCE_ROOT; };
+		266EF05C8937EA5664E23E09 /* ActOneLeaderboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Game/ActOneLeaderboard.swift"; sourceTree = SOURCE_ROOT; };
 		C21600000000000000000002 /* NarrativeCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/NarrativeCompletion.swift"; sourceTree = SOURCE_ROOT; };
 		C21400000000000000000002 /* DescentSealPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/DescentSealPresentation.swift"; sourceTree = SOURCE_ROOT; };
 		C21100000000000000000002 /* BossRoomSweep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/BossRoomSweep.swift"; sourceTree = SOURCE_ROOT; };
@@ -267,6 +269,7 @@
 			children = (
 				C21400000000000000000002 /* DescentSealPresentation.swift */,
 				C21400000000000000000004 /* GateOpeningHandoff.swift */,
+				266EF05C8937EA5664E23E09 /* ActOneLeaderboard.swift */,
 				C21600000000000000000002 /* NarrativeCompletion.swift */,
 				C21100000000000000000002 /* BossRoomSweep.swift */,
 				C21100000000000000000004 /* BossRoomSweepTracks.json */,
@@ -620,6 +623,7 @@
 			files = (
 				C21400000000000000000001 /* DescentSealPresentation.swift in Sources */,
 				C21400000000000000000003 /* GateOpeningHandoff.swift in Sources */,
+				C574DAC0FF531C20657B324A /* ActOneLeaderboard.swift in Sources */,
 				C21600000000000000000001 /* NarrativeCompletion.swift in Sources */,
 				C21100000000000000000001 /* BossRoomSweep.swift in Sources */,
 				8BC69DD738E24D3313DA17C1 /* RealityCombatEffectLibrary.swift in Sources */,
