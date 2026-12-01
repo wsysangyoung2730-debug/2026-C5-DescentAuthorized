@@ -107,16 +107,23 @@ struct FloorSevenTourView: View {
         let distance = hypot(stickOffset.width, stickOffset.height)
         let factor = 38 / max(38, distance)
         return ZStack {
-            Image("TourCompassPad")
-                .resizable()
-                .scaledToFit()
-                .opacity(0.78)
-                .shadow(color: .black.opacity(0.70), radius: 3, y: 2)
             Circle()
-                .fill(RadialGradient(colors: [Color(white: 0.22), Color(white: 0.07)],
-                                     center: .topLeading, startRadius: 0, endRadius: 34))
-                .overlay { Circle().strokeBorder(Color(red: 0.66, green: 0.52, blue: 0.33), lineWidth: 1.5) }
-                .shadow(color: .black.opacity(0.75), radius: 2, y: 2)
+                .fill(Color(white: 0.12).opacity(0.36))
+                .overlay { Circle().strokeBorder(Color(white: 0.86).opacity(0.58), lineWidth: 1) }
+            Group {
+                Image(systemName: "arrowtriangle.up.fill").offset(y: -41)
+                Image(systemName: "arrowtriangle.down.fill").offset(y: 41)
+                Image(systemName: "arrowtriangle.left.fill").offset(x: -41)
+                Image(systemName: "arrowtriangle.right.fill").offset(x: 41)
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Color(white: 0.92).opacity(0.87))
+            .shadow(color: .black.opacity(0.55), radius: 1)
+            Circle()
+                .fill(RadialGradient(colors: [Color(white: 0.75), Color(white: 0.48)],
+                                     center: .topLeading, startRadius: 1, endRadius: 34))
+                .overlay { Circle().strokeBorder(.white.opacity(0.58), lineWidth: 1) }
+                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 .frame(width: 31, height: 31)
                 .offset(x: stickOffset.width * factor, y: stickOffset.height * factor)
         }
@@ -125,8 +132,15 @@ struct FloorSevenTourView: View {
         .gesture(DragGesture(minimumDistance: 0).updating($stickOffset) { value, offset, _ in
             offset = CGSize(width: value.location.x - diameter / 2, height: value.location.y - diameter / 2)
         })
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("이동 조이스틱")
-        .accessibilityHint("가고 싶은 방향으로 밀어서 이동합니다.")
+        .accessibilityHint("두 번 탭하면 앞으로 한 걸음 이동합니다. 동작에서 다른 방향을 선택할 수 있습니다.")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { input.step([0, 1]) }
+        .accessibilityAction(named: Text("앞으로 이동")) { input.step([0, 1]) }
+        .accessibilityAction(named: Text("뒤로 이동")) { input.step([0, -1]) }
+        .accessibilityAction(named: Text("왼쪽으로 이동")) { input.step([-1, 0]) }
+        .accessibilityAction(named: Text("오른쪽으로 이동")) { input.step([1, 0]) }
     }
 
     private func lookGesture(size: CGSize) -> some Gesture {
@@ -175,6 +189,12 @@ private final class TourInput: ObservableObject {
             if !suspended { pose.advance(stick: stick, elapsed: elapsed) }
             return pose
         }
+    }
+
+    func step(_ direction: SIMD2<Float>) {
+        guard !suspended else { return }
+        // One VoiceOver action takes a short step through the same collision checks as a drag.
+        for _ in 0..<3 { pose.advance(stick: direction, elapsed: 0.08) }
     }
 
     func disconnect() {
