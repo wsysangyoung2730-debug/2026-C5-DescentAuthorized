@@ -1,0 +1,88 @@
+Xcode 27.1
+Build version 27A9275
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Generated/RealityAssetIDs.swift:126:62: warning: main actor-isolated property 'isEnabled' can not be mutated from a nonisolated context
+118 |     ]
+119 |
+120 |     static func setDoorOpen(
+    |                 `- note: add '@MainActor' to make static method 'setDoorOpen(_:in:sceneID:)' part of global actor 'MainActor'
+121 |         _ isOpen: Bool,
+122 |         in root: Entity,
+    :
+124 |     ) {
+125 |         guard let transition = byScene[sceneID] else { return }
+126 |         root.findEntity(named: transition.closedEntityName)?.isEnabled = !isOpen
+    |                                                              `- warning: main actor-isolated property 'isEnabled' can not be mutated from a nonisolated context
+127 |         root.findEntity(named: transition.openEntityName)?.isEnabled = isOpen
+128 |     }
+
+RealityKit.Entity.isEnabled:2:39: note: mutation of this property is only permitted within the actor
+1 | class Entity {
+2 | @MainActor @preconcurrency public var isEnabled: Bool { get set }}
+  |                                       `- note: mutation of this property is only permitted within the actor
+3 |
+
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Generated/RealityAssetIDs.swift:126:14: warning: call to main actor-isolated instance method 'findEntity(named:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+118 |     ]
+119 |
+120 |     static func setDoorOpen(
+    |                 `- note: add '@MainActor' to make static method 'setDoorOpen(_:in:sceneID:)' part of global actor 'MainActor'
+121 |         _ isOpen: Bool,
+122 |         in root: Entity,
+    :
+124 |     ) {
+125 |         guard let transition = byScene[sceneID] else { return }
+126 |         root.findEntity(named: transition.closedEntityName)?.isEnabled = !isOpen
+    |              `- warning: call to main actor-isolated instance method 'findEntity(named:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+127 |         root.findEntity(named: transition.openEntityName)?.isEnabled = isOpen
+128 |     }
+
+RealityKit.Entity.findEntity:2:40: note: calls to instance method 'findEntity(named:)' from outside of its actor context are implicitly asynchronous
+1 | class Entity {
+2 | @MainActor @preconcurrency public func findEntity(named name: String) -> Entity?}
+  |                                        `- note: calls to instance method 'findEntity(named:)' from outside of its actor context are implicitly asynchronous
+3 |
+
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Generated/RealityAssetIDs.swift:127:60: warning: main actor-isolated property 'isEnabled' can not be mutated from a nonisolated context
+118 |     ]
+119 |
+120 |     static func setDoorOpen(
+    |                 `- note: add '@MainActor' to make static method 'setDoorOpen(_:in:sceneID:)' part of global actor 'MainActor'
+121 |         _ isOpen: Bool,
+122 |         in root: Entity,
+    :
+125 |         guard let transition = byScene[sceneID] else { return }
+126 |         root.findEntity(named: transition.closedEntityName)?.isEnabled = !isOpen
+127 |         root.findEntity(named: transition.openEntityName)?.isEnabled = isOpen
+    |                                                            `- warning: main actor-isolated property 'isEnabled' can not be mutated from a nonisolated context
+128 |     }
+129 | }
+
+RealityKit.Entity.isEnabled:2:39: note: mutation of this property is only permitted within the actor
+1 | class Entity {
+2 | @MainActor @preconcurrency public var isEnabled: Bool { get set }}
+  |                                       `- note: mutation of this property is only permitted within the actor
+3 |
+
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Generated/RealityAssetIDs.swift:127:14: warning: call to main actor-isolated instance method 'findEntity(named:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+118 |     ]
+119 |
+120 |     static func setDoorOpen(
+    |                 `- note: add '@MainActor' to make static method 'setDoorOpen(_:in:sceneID:)' part of global actor 'MainActor'
+121 |         _ isOpen: Bool,
+122 |         in root: Entity,
+    :
+125 |         guard let transition = byScene[sceneID] else { return }
+126 |         root.findEntity(named: transition.closedEntityName)?.isEnabled = !isOpen
+127 |         root.findEntity(named: transition.openEntityName)?.isEnabled = isOpen
+    |              `- warning: call to main actor-isolated instance method 'findEntity(named:)' in a synchronous nonisolated context [#ActorIsolatedCall]
+128 |     }
+129 | }
+
+RealityKit.Entity.findEntity:2:40: note: calls to instance method 'findEntity(named:)' from outside of its actor context are implicitly asynchronous
+1 | class Entity {
+2 | @MainActor @preconcurrency public func findEntity(named name: String) -> Entity?}
+  |                                        `- note: calls to instance method 'findEntity(named:)' from outside of its actor context are implicitly asynchronous
+3 |
+
+[#ActorIsolatedCall]: <https://docs.swift.org/compiler/documentation/diagnostics/actor-isolated-call>
+FAIL failed checkpoint discarded paused combat

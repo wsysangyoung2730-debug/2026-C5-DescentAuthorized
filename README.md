@@ -40,7 +40,7 @@ DescentAuthorized.xcodeproj
 - Game Center 임시 업적과 오프라인 동기화 원장
 - 햅틱, 오디오 연결 계층과 접근성 설정
 
-현재 저장소에서는 임시 시각 요소로 10층부터 8층까지 진행하고, 7층 문에 도달하는 전체 플레이 데모를 실행할 수 있습니다. RealityKit 2.5D 무대와 Blender 에셋은 후속 단계에서 현재 화면의 배경과 적 실루엣을 교체합니다.
+현재 코드는 RealityKit 무대와 Blender 에셋을 사용해 10층부터 1층 최종 승인과 엔딩까지의 진행을 구현합니다. iPad 출시 전 최종 QA를 진행 중이며, 검증 결과와 남은 출시 조건은 [최종 QA 기록](docs/releases/1.0/final-release-216/README.md)을 따릅니다. iPhone·Duo 지원은 후속 업데이트로 분리합니다.
 
 ## 폴더 구조
 
@@ -52,7 +52,7 @@ DescentAuthorized/
 │   ├── Domain/          # 공통 데이터 모델
 │   ├── GlyphEngine/     # 마법진 경로 및 마나 판정
 │   ├── CombatEngine/    # 턴 전투와 적 패턴
-│   ├── Progression/     # 10층부터 8층까지의 진행 규칙
+│   ├── Progression/     # 10층부터 1층까지의 진행 규칙
 │   ├── Persistence/     # 체크포인트 저장 및 복원
 │   └── Game/            # 통합 데모 세션
 ├── Features/
