@@ -15,6 +15,18 @@ enum GameCenterAuthenticationState: Equatable {
     case authenticating
     case authenticated(displayName: String)
     case unavailable
+
+    func newRunRecordNotice(hasLeaderboardPlayerID: Bool) -> String {
+        if hasLeaderboardPlayerID {
+            return "이번 완주 시간은 Game Center 순위표에 기록할 수 있습니다."
+        }
+        switch self {
+        case .notStarted, .authenticating:
+            return "Game Center 계정을 확인 중입니다. 10층 시간 측정 전에 연결돼야 이번 기록이 순위표에 올라갑니다."
+        case .authenticated, .unavailable:
+            return "현재는 이 기기에만 기록됩니다. 순위표에 도전하려면 10층 시간 측정 전에 Game Center 연결을 확인하세요."
+        }
+    }
 }
 
 struct GameCenterAuthenticationRequest: Identifiable {
