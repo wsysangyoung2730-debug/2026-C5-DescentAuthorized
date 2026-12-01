@@ -6,6 +6,8 @@ import Foundation
 @MainActor
 protocol GameAchievementReporting: AnyObject {
     func submit(_ updates: [GameAchievementUpdate], learnedSpells: Set<SpellID>)
+    var leaderboardPlayerID: String? { get }
+    func submitActOneClearTime(_ centiseconds: Int, for playerID: String)
 }
 
 private struct VerificationFailure: Error, CustomStringConvertible {

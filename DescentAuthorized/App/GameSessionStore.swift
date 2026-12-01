@@ -58,11 +58,27 @@ final class GameSessionStore: ObservableObject {
             )
         }
         reportAchievementSnapshot()
+        if let clear = actOneRecords.lastClear { reportClearTime(clear) }
     }
 
     var progress: GameProgress { combatSnapshot?.progress ?? session.progress }
     var battleState: BattleState? { combatSnapshot?.battle ?? session.battleState }
     var hasSavedProgress: Bool { coordinator.hasSavedProgress }
+    var actOneRecords: ActOneRecords { session.progress.actOneRecords }
+    var currentActOneClear: ActOneClear? { session.progress.currentActOneClear }
+
+    func setActOneTimerActive(_ active: Bool) {
+        guard !isRecoverySession else { return }
+        do {
+            try coordinator.setActOneTimerActive(active, playerID: achievementReporter?.leaderboardPlayerID)
+            if session.progress.actOne != coordinator.session.progress.actOne {
+                session = coordinator.session
+            }
+        } catch {
+            presentedError = PresentedGameError(title: "플레이 시간을 저장하지 못했습니다",
+                                                message: "저장 공간을 확인해 주세요.")
+        }
+    }
     /// An unreadable save still belongs to the player and requires explicit replacement.
     var requiresNewGameConfirmation: Bool { hasSavedProgress || isRecoverySession }
     var presentation: DemoScenePresentation {
@@ -87,12 +103,14 @@ final class GameSessionStore: ObservableObject {
         let previousProgress = progress
         let previousBattle = battleState
         do {
-            let events = try coordinator.execute(command)
+            let previousClear = currentActOneClear
+            let events = try coordinator.execute(command, playerID: achievementReporter?.leaderboardPlayerID)
             // The coordinator commits transactionally. Keep its matching visible
             // snapshot and timer if validation or persistence rejects navigation.
             if cancelsPresentationOnSuccess { cancelCombatPresentation() }
             latestCommandEvents = events
             session = coordinator.session
+            if let clear = currentActOneClear, clear.id != previousClear?.id { reportClearTime(clear) }
             // Keep the displayed combat scene/HP intact, but let guide progress
             // update immediately instead of reverting until the attack ends.
             combatSnapshot?.progress.tutorialProgress = session.progress.tutorialProgress
@@ -206,6 +224,7 @@ final class GameSessionStore: ObservableObject {
 
     /// Leaving the game owns teardown, even when a system cover is still presented.
     func endGameplayPresentation() {
+        setActOneTimerActive(false)
         cancelCombatPresentation()
         setCombatPresentationSuspended(false)
     }
@@ -275,10 +294,17 @@ final class GameSessionStore: ObservableObject {
         )
     }
 
+    private func reportClearTime(_ clear: ActOneClear) {
+        guard !isRecoverySession, let playerID = clear.playerID else { return }
+        achievementReporter?.submitActOneClearTime(clear.centiseconds, for: playerID)
+    }
+
     func saveForLifecycleTransition() {
+        setActOneTimerActive(false)
         guard !isRecoverySession, hasSavedProgress else { return }
         do {
             try coordinator.saveCurrentProgress()
+            if session.progress.actOne != coordinator.session.progress.actOne { session = coordinator.session }
         } catch {
             presentedError = PresentedGameError(
                 title: "진행 상황을 저장하지 못했습니다",
