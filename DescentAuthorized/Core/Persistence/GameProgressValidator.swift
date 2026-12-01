@@ -166,7 +166,8 @@ struct GameProgressValidator: Sendable {
                 "active sequence and step must be stored together"
             )
         }
-        if let activeSequence = tutorial.activeSequence,
+        let replayingBattle = tutorial.activeSequence == .recordsBattleBasics && tutorial.requestedReplay == .recordsBattleBasics
+        if let activeSequence = tutorial.activeSequence, !replayingBattle,
            tutorial.completedSequences.contains(activeSequence)
             || tutorial.skippedSequences.contains(activeSequence) {
             throw GameProgressValidationError.invalidTutorialState(

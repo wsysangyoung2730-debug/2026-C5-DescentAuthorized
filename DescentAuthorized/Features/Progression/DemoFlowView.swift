@@ -18,7 +18,6 @@ struct DemoFlowView: View {
     @State private var retryLoadingPresentation: SceneRetryLoadingPresentation?
     @State private var checkpointPresentationID = UUID()
     @State private var checkpointTravelTask: Task<Void, Never>?
-    @State private var battleTutorialStep: TutorialCoachStep?
     @State private var isNarrativeAutoAdvanceEnabled = true
     @State private var isRewardLearningInputActive = false
     @State private var pendingBossSweep: BossNarrativeSequence?
@@ -143,9 +142,10 @@ struct DemoFlowView: View {
             }
         }
         .tutorialCoach(
-            step: isPresentationReady ? battleTutorialStep : nil,
-            onNext: advanceBattleTutorial,
-            onSkip: skipBattleTutorial
+            step: isPresentationReady ? recordsIntentCoach : nil,
+            nextTitle: "확인",
+            onNext: { gameSession.send(.beginTutorial(sequence: .recordsBattleBasics, step: .battleInput)) },
+            onSkip: { gameSession.send(.skipTutorial(.recordsBattleBasics)) }
         )
         .ignoresSafeArea(edges: isEndingPresentation ? [] : .top)
         .environment(
@@ -179,7 +179,6 @@ struct DemoFlowView: View {
             synchronizeRewardLearningHUD()
             reportSystemOverlayVisibility()
             synchronizeFloorMusic()
-            synchronizeRecordsBattleTutorial()
             scheduleWarmup()
         }
         .onChange(of: isTimingGameplay) { _, active in
@@ -248,10 +247,13 @@ struct DemoFlowView: View {
             synchronizeLegacyDefeatVisibility()
             synchronizeRewardLearningHUD()
             synchronizeFloorMusic()
-            synchronizeRecordsBattleTutorial()
         }
-        .onChange(of: gameSession.eventSequence) { _, _ in
-            synchronizeRecordsBattleTutorial()
+        .onChange(of: gameSession.battleState?.turnNumber) { previous, current in
+            if previous == 1, let current, current > 1,
+               gameSession.progress.currentScene == .floor9RecordsBattle,
+               gameSession.progress.tutorialProgress.activeSequence == .recordsBattleBasics {
+                gameSession.send(.completeTutorial(.recordsBattleBasics))
+            }
         }
         .onChange(of: retryLoadingPresentation) { _, loading in
             synchronizeBossSweepSuspension()
@@ -379,7 +381,6 @@ struct DemoFlowView: View {
 
             guard gameSession.sendChecked(.travelToCheckpoint(checkpoint)) else { return }
             preparedBattle = nil
-            battleTutorialStep = nil
             isRewardLearningInputActive = false
             checkpointPresentationID = UUID()
             // Even a same-room rewind must discard investigation, reward and gate animation state.
@@ -439,107 +440,15 @@ struct DemoFlowView: View {
         )
     }
 
-    private func synchronizeRecordsBattleTutorial() {
-        guard gameSession.progress.currentScene == .floor9RecordsBattle,
-              gameSession.battleState != nil else {
-            battleTutorialStep = nil
-            return
-        }
-
-        let progress = gameSession.progress.tutorialProgress
-        guard progress.shouldPresent(.recordsBattleBasics) else {
-            battleTutorialStep = nil
-            return
-        }
-        let step = progress.activeSequence == .recordsBattleBasics
-            ? (progress.activeStep ?? .battlePlayerHP)
-            : .battlePlayerHP
-        if progress.activeSequence != .recordsBattleBasics {
-            gameSession.send(.beginTutorial(sequence: .recordsBattleBasics, step: step))
-        }
-        battleTutorialStep = recordsBattleCoach(for: step)
-    }
-
-    private func recordsBattleCoach(for step: TutorialStepID) -> TutorialCoachStep? {
-        switch step {
-        case .battlePlayerHP:
-            TutorialCoachStep(
-                id: step,
-                title: "전투 현황",
-                message: "상단에서 전투의 전체 상태를 확인합니다. 왼쪽은 봉인관의 체력과 방벽, 가운데는 현재 턴, 오른쪽은 관리자의 체력과 방벽입니다. 방벽은 체력보다 먼저 피해를 흡수합니다.",
-                targetIDs: ["battle.status"],
-                placement: .bottom
-            )
-        case .battleTurnAndEnemyHP:
-            // 이전 버전에서 이 단계에 머문 저장 데이터도 통합 안내로 안전하게 복구한다.
-            TutorialCoachStep(
-                id: step,
-                title: "전투 현황",
-                message: "상단에서 전투의 전체 상태를 확인합니다. 왼쪽은 봉인관의 체력과 방벽, 가운데는 현재 턴, 오른쪽은 관리자의 체력과 방벽입니다. 관리자 체력을 0으로 만들면 전투가 끝납니다.",
-                targetIDs: ["battle.status"],
-                placement: .bottom
-            )
-        case .battleIntent:
-            TutorialCoachStep(
-                id: step,
-                title: "다음 행동 예고",
-                message: "관리자 머리 위 심볼과 오른쪽 예고는 같은 행동을 가리킵니다. 붉은 공격은 일반 피해, 강하게 점멸하는 공격은 강공격, 푸른 방패는 일반 방벽, 금빛 방패는 절대 방벽, 보라색 예고는 다음 행동 준비입니다.",
-                targetIDs: ["battle.next-action", "battle.intent-symbol"],
-                placement: .bottom
-            )
-        case .battleResourcesAndSpells:
-            TutorialCoachStep(
-                id: step,
-                title: "마나와 마법 선택",
-                message: "마나는 선의 길이에 따라 줄고, 잔여 획은 이번 턴에 그릴 수 있는 횟수입니다. 아래 주문을 눌러 선택하고 길게 눌러 상세 정보를 확인할 수 있습니다.",
-                targetIDs: ["battle.resources-and-spells"],
-                placement: .top
-            )
-        case .battleInput:
-            TutorialCoachStep(
-                id: step,
-                title: "문양 입력 패드",
-                message: "선택한 주문의 시작점과 핵심점을 따라 문양을 그린 뒤 시전하십시오. 입력 중 예상 마나와 남은 획이 바로 반영됩니다.",
-                targetIDs: ["battle.input"],
-                placement: .top
-            )
-        case .battleLogAndEndTurn:
-            TutorialCoachStep(
-                id: step,
-                title: "전투 기록과 턴 종료",
-                message: "왼쪽 기록에서 피해와 방벽 변화를 확인합니다. 더 행동하지 않으려면 오른쪽 턴 종료를 눌러 관리자의 차례로 넘기십시오.",
-                targetIDs: ["battle.log", "battle.turn-end"],
-                placement: .top
-            )
-        default:
-            nil
-        }
-    }
-
-    private func advanceBattleTutorial() {
-        guard let step = battleTutorialStep?.id else { return }
-        let next: TutorialStepID?
-        switch step {
-        case .battlePlayerHP: next = .battleIntent
-        case .battleTurnAndEnemyHP: next = .battleIntent
-        case .battleIntent: next = .battleResourcesAndSpells
-        case .battleResourcesAndSpells: next = .battleInput
-        case .battleInput: next = .battleLogAndEndTurn
-        case .battleLogAndEndTurn: next = nil
-        default: next = nil
-        }
-        gameSession.send(.completeTutorialStep(step: step, next: next))
-        if let next {
-            battleTutorialStep = recordsBattleCoach(for: next)
-        } else {
-            gameSession.send(.completeTutorial(.recordsBattleBasics))
-            battleTutorialStep = nil
-        }
-    }
-
-    private func skipBattleTutorial() {
-        gameSession.send(.skipTutorial(.recordsBattleBasics))
-        battleTutorialStep = nil
+    private var recordsIntentCoach: TutorialCoachStep? {
+        guard RecordsBattleGuide.currentStep(in: gameSession.progress, battle: gameSession.battleState) == .battleIntent,
+              let intent = gameSession.battleState?.currentEnemyIntent else { return nil }
+        return TutorialCoachStep(
+            id: .battleIntent,
+            title: "적의 다음 행동 확인",
+            message: "이번 턴이 끝나면 관리자가 ‘\(intent.name)’을 사용합니다. 오른쪽 위에서 다음 행동을 확인하세요.",
+            targetIDs: ["battle.next-action"]
+        )
     }
 
     private var keepsBattleOutcomeMusic: Bool {

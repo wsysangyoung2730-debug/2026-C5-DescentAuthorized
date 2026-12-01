@@ -52,6 +52,60 @@ final class TutorialRuntimeTests: XCTestCase {
         XCTAssertEqual(Floor9LoadoutGuide.currentStep(in: restored), .loadoutOverview)
     }
 
+    func testFirstBattleGuideTracksRealCastsAndEndsOnTurnTwo() throws {
+        var seed = GameProgress.newGame
+        seed.furthestCheckpoint = .recordsBattle
+        var controller = GameProgressionController(progress: seed)
+        _ = try controller.travel(to: .recordsBattle)
+        var session = DemoGameSession(progress: controller.progress)
+        _ = try session.handle(.enterRecordsEncounter)
+        _ = try session.handle(.beginRecordsBattle)
+        _ = try session.handle(.startEncounter)
+
+        func step() -> TutorialStepID? { RecordsBattleGuide.currentStep(in: session.progress, battle: session.battleState) }
+        XCTAssertEqual(step(), .battleIntent)
+        for oldStep: TutorialStepID in [.battlePlayerHP, .battleTurnAndEnemyHP, .battleIntent] {
+            _ = try session.handle(.beginTutorial(sequence: .recordsBattleBasics, step: oldStep))
+            XCTAssertEqual(step(), .battleIntent)
+        }
+        for oldStep: TutorialStepID in [.battleResourcesAndSpells, .battleLogAndEndTurn, .battleInput] {
+            _ = try session.handle(.beginTutorial(sequence: .recordsBattleBasics, step: oldStep))
+            XCTAssertEqual(step(), .battleInput)
+        }
+
+        var rejected = session
+        let invalidStroke = DrawnStroke(points: [.init(x: 2, y: 3), .init(x: 5, y: 6)])
+        let rejection = try rejected.handle(.castSpell(spell: .afterglowErasure, strokes: [invalidStroke], inputMethod: .finger))
+        XCTAssertTrue(rejection.contains { if case .combat(.spellRejected) = $0 { true } else { false } })
+        XCTAssertEqual(RecordsBattleGuide.currentStep(in: rejected.progress, battle: rejected.battleState), .battleLogAndEndTurn)
+        _ = try rejected.handle(.skipTutorial(.recordsBattleBasics))
+        XCTAssertNil(RecordsBattleGuide.currentStep(in: rejected.progress, battle: rejected.battleState))
+
+        let strokes = SpellCatalog.afterglowErasure.glyph.strokes.map { DrawnStroke(points: $0.referencePath) }
+        let cast = try session.handle(.castSpell(spell: .afterglowErasure, strokes: strokes, inputMethod: .finger))
+        XCTAssertTrue(cast.contains { if case .combat(.spellResolved) = $0 { true } else { false } })
+        XCTAssertEqual(step(), .battleLogAndEndTurn)
+        _ = try session.handle(.finishTurn)
+        XCTAssertEqual(session.battleState?.turnNumber, 2)
+        XCTAssertNil(step())
+    }
+
+    func testFirstBattleReplayCanResumeAndSkipWithoutLosingPriorCompletion() throws {
+        let sequence = TutorialSequenceID.recordsBattleBasics
+        var session = DemoGameSession()
+        _ = try session.handle(.completeTutorial(sequence))
+        _ = try session.handle(.requestTutorialReplay(sequence))
+        _ = try session.handle(.beginTutorial(sequence: sequence, step: .battleInput))
+        let store = InMemoryGameSaveStore()
+        try session.save(to: store)
+        session = try DemoGameSession.restore(from: store)
+        XCTAssertEqual(session.progress.tutorialProgress.activeStep, .battleInput)
+        _ = try session.handle(.skipTutorial(sequence))
+        XCTAssertTrue(session.progress.tutorialProgress.completedSequences.contains(sequence))
+        XCTAssertFalse(session.progress.tutorialProgress.shouldPresent(sequence))
+        XCTAssertNoThrow(try GameProgressValidator().validate(session.progress))
+    }
+
     func testTutorialSequenceCanResumeCompleteAndSkip() throws {
         var session = DemoGameSession()
 

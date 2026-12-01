@@ -119,7 +119,9 @@ struct TutorialProgress: Codable, Equatable, Sendable {
     }
 
     mutating func skip(_ sequence: TutorialSequenceID) {
-        skippedSequences.insert(sequence)
+        let keepsBattleCompletion = sequence == .recordsBattleBasics
+            && requestedReplay == sequence && completedSequences.contains(sequence)
+        if !keepsBattleCompletion { skippedSequences.insert(sequence) }
         if activeSequence == sequence {
             activeSequence = nil
             activeStep = nil
@@ -194,5 +196,23 @@ enum Floor9LoadoutGuide {
     static func next(after step: TutorialStepID) -> TutorialStepID? {
         guard let index = steps.firstIndex(of: step), steps.indices.contains(index + 1) else { return nil }
         return steps[index + 1]
+    }
+}
+
+enum RecordsBattleGuide {
+    static func currentStep(in progress: GameProgress, battle: BattleState?) -> TutorialStepID? {
+        let tutorial = progress.tutorialProgress
+        guard progress.currentScene == .floor9RecordsBattle,
+              tutorial.shouldPresent(.recordsBattleBasics),
+              let battle, battle.turnNumber == 1, battle.phase == .playerTurn else { return nil }
+        if !battle.castsThisTurn.isEmpty { return .battleLogAndEndTurn }
+        if tutorial.activeSequence == .recordsBattleBasics {
+            // Restoring a battle restarts turn one, even if an older guide had reached the end-turn page.
+            switch tutorial.activeStep {
+            case .battleResourcesAndSpells, .battleInput, .battleLogAndEndTurn: return .battleInput
+            default: break
+            }
+        }
+        return .battleIntent
     }
 }
