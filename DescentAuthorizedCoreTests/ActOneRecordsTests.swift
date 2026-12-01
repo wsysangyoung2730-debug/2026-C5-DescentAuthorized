@@ -79,23 +79,97 @@ final class ActOneRecordsTests: XCTestCase {
         XCTAssertNil(game.session.progress.actOneRecords.lastClear)
     }
 
-    func testCheckpointTravelInvalidatesRunButRejectedTravelAndRetryPreserveIt() throws {
+    func testFirstRunRejectsManualTravelWithoutInterruptingBattleOrTimer() throws {
         var seed = try at(.recordsBattle)
         seed.actOne.run = ActOneRun(elapsedSeconds: 10, playerID: "A")
         let store = InMemoryGameSaveStore(progress: seed)
         var game = try GameSessionCoordinator(saveStore: store)
         try game.setActOneTimerActive(true, playerID: "A", at: 10)
-        XCTAssertThrowsError(try game.execute(.travelToCheckpoint(.towerHandoffComplete), at: 12))
         for command: DemoCommand in [.enterRecordsEncounter, .beginRecordsBattle, .startEncounter] {
-            try game.execute(command, at: 14)
+            try game.execute(command, at: 12)
+        }
+        let before = game.session.progress
+        let battle = try XCTUnwrap(game.session.battleState)
+        XCTAssertFalse(before.canManuallyTravelToCheckpoints)
+        for checkpoint: CheckpointID in [.floor10Start, .recordsBattle, .towerHandoffComplete] {
+            XCTAssertFalse(before.canManuallyTravel(to: checkpoint))
+            XCTAssertThrowsError(try game.execute(.travelToCheckpoint(checkpoint), at: 14))
+            XCTAssertEqual(game.session.progress, before)
+            XCTAssertEqual(game.session.battleState, battle)
+            XCTAssertEqual(try store.load(), before)
         }
         try game.execute(.restartEncounterFromCheckpoint, at: 15)
+        XCTAssertEqual(game.session.progress.currentScene, .floor9RecordsPreparation)
+        XCTAssertNil(game.session.battleState)
         try game.setActOneTimerActive(false, playerID: "A", at: 16)
-        XCTAssertEqual(game.session.progress.actOne.run?.elapsedSeconds, 16)
+        let saved = try XCTUnwrap(try store.load())
+        XCTAssertEqual(saved.actOne.run?.id, seed.actOne.run?.id)
+        XCTAssertEqual(saved.actOne.run?.elapsedSeconds, 16)
+
+        game = try GameSessionCoordinator(saveStore: store)
+        XCTAssertTrue(game.hasSavedProgress)
+        XCTAssertEqual(game.session.progress, saved)
+        try game.setActOneTimerActive(true, playerID: "A", at: 100)
+        try game.setActOneTimerActive(false, playerID: "A", at: 103)
+        XCTAssertEqual(game.session.progress.actOne.run?.elapsedSeconds, 19)
         XCTAssertEqual(game.session.progress.actOne.run?.id, seed.actOne.run?.id)
-        try game.execute(.travelToCheckpoint(.floor10Start), at: 17)
-        try game.setActOneTimerActive(true, playerID: "A", at: 20)
-        XCTAssertNil(try store.load()?.actOne.run)
+    }
+
+    func testFirstClearUnlocksPracticeWithoutChangingPreviousClearTime() throws {
+        for elapsedSeconds in [nil, TimeInterval(18.75)] {
+            var gate = try at(.floor1Descent)
+            gate.actOne.run = elapsedSeconds.map { ActOneRun(elapsedSeconds: $0, playerID: "A") }
+            let store = InMemoryGameSaveStore(progress: gate)
+            var game = try GameSessionCoordinator(saveStore: store)
+            XCTAssertFalse(game.session.progress.canManuallyTravelToCheckpoints)
+            for stage in 1...3 { try game.execute(.approveExpansionStage(stage), at: 0) }
+            try game.execute(.advanceExpansion, at: 0)
+            let records = game.session.progress.actOneRecords
+            XCTAssertEqual(records.bestCentiseconds, elapsedSeconds == nil ? nil : 1875)
+
+            game = try GameSessionCoordinator(saveStore: store)
+            XCTAssertTrue(game.session.progress.canManuallyTravel(to: .floor1Descent))
+            try game.execute(.travelToCheckpoint(.floor1Descent), at: 10)
+            XCTAssertEqual(game.session.progress.checkpoint, .floor1Descent)
+            XCTAssertNil(game.session.progress.actOne.run)
+            for stage in 1...3 { try game.execute(.approveExpansionStage(stage), at: 20) }
+            try game.execute(.advanceExpansion, at: 20)
+            XCTAssertNil(game.session.progress.currentActOneClear)
+            XCTAssertEqual(game.session.progress.actOneRecords, records)
+
+            try game.replaceWithNewGame()
+            game = try GameSessionCoordinator(saveStore: store)
+            XCTAssertTrue(game.session.progress.canManuallyTravel(to: .floor10Start))
+            XCTAssertFalse(game.session.progress.canManuallyTravel(to: .floor10Complete))
+            try game.setActOneTimerActive(true, playerID: "A", at: 100)
+            let nextRun = try XCTUnwrap(game.session.progress.actOne.run)
+            XCTAssertNotEqual(nextRun.id, gate.actOne.run?.id)
+            XCTAssertThrowsError(try game.execute(.travelToCheckpoint(.floor10Complete), at: 101))
+            XCTAssertEqual(game.session.progress.actOne.run, nextRun)
+            for command: DemoCommand in [
+                .leaveMeetingRoom, .learnSpell(.afterglowErasure),
+                .completeTraining(spell: .afterglowErasure, grade: .perfect),
+                .learnSpell(.riftSeverance), .completeTraining(spell: .riftSeverance, grade: .perfect),
+                .approveDescentDoor
+            ] {
+                try game.execute(command, at: 102)
+            }
+            XCTAssertTrue(game.session.progress.canManuallyTravel(to: .floor10Complete))
+            try game.execute(.travelToCheckpoint(.floor10Start), at: 103)
+            XCTAssertEqual(game.session.progress.currentScene, .floor10MeetingRoom)
+            XCTAssertEqual(game.session.progress.furthestCheckpoint, .floor10Complete)
+            XCTAssertNil(try store.load()?.actOne.run)
+
+            game = try GameSessionCoordinator(saveStore: store)
+            XCTAssertTrue(game.hasSavedProgress)
+            try game.setActOneTimerActive(true, playerID: "A", at: 200)
+            try game.execute(.leaveMeetingRoom, at: 201)
+            XCTAssertNil(game.session.progress.actOne.run)
+            XCTAssertEqual(game.session.progress.actOneRecords, records)
+            try game.replaceWithNewGame()
+            try game.setActOneTimerActive(true, playerID: "A", at: 300)
+            XCTAssertNotNil(game.session.progress.actOne.run)
+        }
     }
 
     func testAnonymousAndMixedAccountRunsStayLocalWhileOfflineOwnerIsPreserved() throws {

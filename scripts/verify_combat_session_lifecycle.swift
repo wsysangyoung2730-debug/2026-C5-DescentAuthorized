@@ -248,6 +248,11 @@ struct CombatSessionLifecycleVerification {
     private static func verifyFailedNavigationPreservesPausedAttack() async throws {
         for action in ["checkpoint", "new game", "invalid command"] {
             let saves = RecoverableLifecycleSaveStore()
+            if action == "checkpoint" {
+                var cleared = GameProgress.newGame
+                cleared.actOne.records.unlock()
+                try saves.save(cleared)
+            }
             let store = try makeRecordsBattle(saveStore: saves)
             try send(.finishTurn, to: store)
             store.setCombatPresentationSuspended(true)
@@ -260,6 +265,7 @@ struct CombatSessionLifecycleVerification {
             switch action {
             case "checkpoint":
                 try check(!store.sendChecked(.travelToCheckpoint(.floor10Start)), "failed travel reported success")
+                try check(saves.rejectedSaveCount == 1, "unlocked travel did not reach the failing save")
             case "new game":
                 try check(!store.startNewGame(replacingSavedProgress: true), "failed delete reported success")
             default:
@@ -358,9 +364,13 @@ private final class RecoverableLifecycleSaveStore: GameSaveStore {
     struct Failure: Error {}
     var progress: GameProgress?
     var shouldFail = false
+    private(set) var rejectedSaveCount = 0
     func load() throws -> GameProgress? { progress }
     func save(_ progress: GameProgress) throws {
-        if shouldFail { throw Failure() }
+        if shouldFail {
+            rejectedSaveCount += 1
+            throw Failure()
+        }
         self.progress = progress
     }
     func delete() throws {

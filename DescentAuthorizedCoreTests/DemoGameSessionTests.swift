@@ -2,8 +2,9 @@ import XCTest
 @testable import DescentAuthorizedCore
 
 final class DemoGameSessionTests: XCTestCase {
-    func testCheckpointTravelClearsActiveEncounter() throws {
+    func testPostClearCheckpointTravelClearsActiveEncounter() throws {
         var progress = GameProgress.newGame
+        progress.actOne.records.unlock()
         progress.currentFloor = .floor9
         progress.currentScene = .floor9RecordsBattle
         progress.checkpoint = .recordsBattle
