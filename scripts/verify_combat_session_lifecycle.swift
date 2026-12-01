@@ -17,6 +17,8 @@ struct CombatSessionLifecycleVerification {
     @MainActor
     static func main() async {
         do {
+            try await verifyFailedNavigationPreservesPausedAttack()
+            print("PASS failed checkpoint save, failed reset and rejected commands preserve paused attacks")
             try await verifyTutorialResetPreservesPausedAttack()
             print("PASS tutorial reset and restarted guide preserve a paused attack and its remaining work")
             try await verifyAttackPauseAndResume()
@@ -27,7 +29,7 @@ struct CombatSessionLifecycleVerification {
             print("PASS actual exit cancels pending work; subsequent encounter advances normally")
             try await verifyVictoryWaitSurvivesSuspension()
             print("PASS paused boss defeat preserves death wait and delays narrative transition")
-            print("5 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.")
+            print("6 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.")
         } catch {
             FileHandle.standardError.write(Data("FAIL \(error)\n".utf8))
             exit(1)
@@ -209,8 +211,46 @@ struct CombatSessionLifecycleVerification {
     }
 
     @MainActor
-    private static func makeRecordsBattle() throws -> GameSessionStore {
-        let store = GameSessionStore(saveStore: InMemoryGameSaveStore())
+    private static func verifyFailedNavigationPreservesPausedAttack() async throws {
+        for action in ["checkpoint", "new game", "invalid command"] {
+            let saves = RecoverableLifecycleSaveStore()
+            let store = try makeRecordsBattle(saveStore: saves)
+            try send(.finishTurn, to: store)
+            store.setCombatPresentationSuspended(true)
+            let battle = store.battleState
+            let progress = store.progress
+            let resolved = store.session.battleState
+            let sequence = store.eventSequence
+            let saved = saves.progress
+            saves.shouldFail = true
+            switch action {
+            case "checkpoint":
+                try check(!store.sendChecked(.travelToCheckpoint(.floor10Start)), "failed travel reported success")
+            case "new game":
+                try check(!store.startNewGame(replacingSavedProgress: true), "failed delete reported success")
+            default:
+                try check(!store.sendChecked(.beginRecordsBattle), "invalid command reported success")
+            }
+            try check(store.presentedError != nil, "failure must be reported: \(action)")
+            try check(store.isCombatPresentationActive, "failed \(action) discarded paused combat")
+            try check(store.battleState == battle && store.progress == progress,
+                      "failed \(action) exposed resolved HP or advanced the scene")
+            try check(store.eventSequence == sequence && saves.progress == saved,
+                      "failed \(action) changed events or persistent data")
+            try await Task.sleep(for: .milliseconds(150))
+            try check(store.battleState == battle && store.eventSequence == sequence,
+                      "failed \(action) resumed the suspended attack")
+            saves.shouldFail = false
+            store.setCombatPresentationSuspended(false)
+            try await waitForCompletion(store)
+            try check(store.battleState == resolved && store.battleState?.turnNumber == 2,
+                      "resuming failed \(action) must complete the original attack once")
+        }
+    }
+
+    @MainActor
+    private static func makeRecordsBattle(saveStore: any GameSaveStore = InMemoryGameSaveStore()) throws -> GameSessionStore {
+        let store = GameSessionStore(saveStore: saveStore)
         for command: DemoCommand in [
             .leaveMeetingRoom,
             .learnSpell(.afterglowErasure),
@@ -267,5 +307,20 @@ struct CombatSessionLifecycleVerification {
     private static func value<T>(_ value: T?, _ message: String) throws -> T {
         guard let value else { throw VerificationFailure(description: message) }
         return value
+    }
+}
+
+private final class RecoverableLifecycleSaveStore: GameSaveStore {
+    struct Failure: Error {}
+    var progress: GameProgress?
+    var shouldFail = false
+    func load() throws -> GameProgress? { progress }
+    func save(_ progress: GameProgress) throws {
+        if shouldFail { throw Failure() }
+        self.progress = progress
+    }
+    func delete() throws {
+        if shouldFail { throw Failure() }
+        progress = nil
     }
 }

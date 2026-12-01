@@ -71,6 +71,7 @@ final class GameSessionStore: ObservableObject {
 
     @discardableResult
     func send(_ command: DemoCommand) -> [DemoSessionEvent] {
+        var cancelsPresentationOnSuccess = false
         if isCombatPresentationActive {
             switch command {
             case .castSpell, .finishTurn: return []
@@ -80,13 +81,16 @@ final class GameSessionStore: ObservableObject {
                 // Tutorial metadata must not expose the already-resolved battle
                 // or discard the remaining attack/death presentation.
                 break
-            default: cancelCombatPresentation()
+            default: cancelsPresentationOnSuccess = true
             }
         }
         let previousProgress = progress
         let previousBattle = battleState
         do {
             let events = try coordinator.execute(command)
+            // The coordinator commits transactionally. Keep its matching visible
+            // snapshot and timer if validation or persistence rejects navigation.
+            if cancelsPresentationOnSuccess { cancelCombatPresentation() }
             latestCommandEvents = events
             session = coordinator.session
             // Keep the displayed combat scene/HP intact, but let guide progress
@@ -131,7 +135,6 @@ final class GameSessionStore: ObservableObject {
             )
             return false
         }
-        cancelCombatPresentation()
         do {
             if isRecoverySession {
                 var replacement = try GameSessionCoordinator(
@@ -144,6 +147,7 @@ final class GameSessionStore: ObservableObject {
             } else {
                 try coordinator.replaceWithNewGame()
             }
+            cancelCombatPresentation()
             session = coordinator.session
             latestEvents = []
             latestCommandEvents = []
