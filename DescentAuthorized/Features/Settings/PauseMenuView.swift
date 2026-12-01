@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PauseMenuView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
@@ -86,26 +87,24 @@ struct PauseMenuView: View {
                 .stroke(PausePalette.gold.opacity(0.28), lineWidth: 1)
                 .padding(8)
 
-            Group {
-                if mode == .overview || !gameSession.progress.canManuallyTravelToCheckpoints {
-                    ScrollView {
-                        overviewContent
-                    }
-                    .transition(.opacity)
-                } else {
-                    ScrollView {
-                        checkpointContent
-                    }
-                    .transition(.opacity)
+            if mode == .overview || !gameSession.progress.canManuallyTravelToCheckpoints {
+                ScrollView {
+                    overviewContent
                 }
-            }
-            .padding(.horizontal, width < 560 ? 16 : 42)
-            .padding(.top, 70)
-            .padding(.bottom, 20)
+                .padding(.horizontal, width < 560 ? 16 : 42)
+                .padding(.top, 70)
+                .padding(.bottom, 20)
+                .transition(.opacity)
 
-            closeButton
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                .padding(20)
+                closeButton
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    .padding(20)
+            } else {
+                checkpointContent
+                    .padding(.horizontal, width < 560 ? 16 : 30)
+                    .padding(.vertical, height < 450 ? 12 : 20)
+                    .transition(.opacity)
+            }
         }
         .clipShape(RoundedRectangle(cornerRadius: 4))
         .shadow(color: .black.opacity(0.82), radius: 34, y: 18)
@@ -181,29 +180,51 @@ struct PauseMenuView: View {
     }
 
     private var checkpointContent: some View {
-        VStack(spacing: 15) {
-            pauseHeader(
-                title: "체크포인트 이동",
-                subtitle: "조사는 다시 진행되며, 바꾼 보상은 이후 층에도 반영됩니다"
-            )
-
-            ornamentDivider
-
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 220))],
-                spacing: 10
-            ) {
-                ForEach(unlockedCheckpoints, id: \.self) { checkpoint in
-                    checkpointButton(checkpoint)
-                }
+        VStack(spacing: 8) {
+            HStack {
+                Text("체크포인트 이동")
+                    .font(.system(.title2, design: .serif, weight: .semibold))
+                    .foregroundStyle(PausePalette.title)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                closeButton
             }
-            .padding(.vertical, 2)
 
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("조사는 다시 진행되며, 바꾼 보상은 이후 층에도 반영됩니다")
+                        .font(.subheadline)
+                        .foregroundStyle(PausePalette.secondary)
+                    LazyVGrid(
+                        columns: [typeSize.isAccessibilitySize ? GridItem(.flexible()) : GridItem(.adaptive(minimum: 220))],
+                        spacing: 10
+                    ) {
+                        ForEach(unlockedCheckpoints, id: \.self) { checkpoint in
+                            checkpointButton(checkpoint)
+                        }
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .accessibilityIdentifier("pause.checkpoints.list")
+
+            Rectangle().fill(PausePalette.gold.opacity(0.45)).frame(height: 1)
+                .accessibilityHidden(true)
+            if let selectedCheckpoint {
+                Text("선택한 목적지 · \(selectedCheckpoint.pauseTitle)")
+                    .font(.system(.subheadline, design: .serif, weight: .semibold))
+                    .foregroundStyle(PausePalette.title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("pause.checkpoints.destination")
+            }
             if gameSession.progress.actOne.run != nil && gameSession.currentActOneClear == nil {
                 Text("체크포인트로 이동하면 이번 회차의 완주 시간 측정이 종료됩니다.")
                     .font(.footnote)
                     .foregroundStyle(PausePalette.gold)
-                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("pause.checkpoints.timeWarning")
             }
             HStack(spacing: 12) {
                 Button {
@@ -211,14 +232,14 @@ struct PauseMenuView: View {
                     mode = .overview
                 } label: {
                     Label("돌아가기", systemImage: "chevron.left")
-                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(PauseSecondaryButtonStyle())
 
                 Button(action: travelToSelectedCheckpoint) {
                     Label("이동하기", systemImage: "arrow.right.circle.fill")
-                        .font(.system(size: 19, weight: .semibold, design: .serif))
-                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .font(.system(.headline, design: .serif, weight: .semibold))
+                        .frame(maxWidth: .infinity, minHeight: 48)
                 }
                 .buttonStyle(PausePrimaryButtonStyle())
                 .disabled(selectedCheckpoint == nil)
@@ -309,13 +330,14 @@ struct PauseMenuView: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(checkpoint.pauseTitle)
-                        .font(.system(size: 16, weight: .semibold, design: .serif))
-                        .lineLimit(1)
+                        .font(.system(.callout, design: .serif, weight: .semibold))
                     Text(isCurrent ? "현재 위치" : checkpoint.pauseSubtitle)
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(isCurrent ? PausePalette.magic : PausePalette.secondary)
-                        .lineLimit(1)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .padding(.vertical, 6)
 
                 Spacer(minLength: 0)
             }
