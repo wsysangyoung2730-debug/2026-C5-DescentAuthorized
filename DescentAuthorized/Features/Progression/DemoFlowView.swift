@@ -1179,24 +1179,26 @@ private struct BossNarrativeView: View {
             Button(action: advance) {
                 ZStack {
                     GeometryReader { proxy in
-                        if sequence == .towerHandoff {
-                            ZStack {
-                                Color.black
-                                VStack(spacing: 20) {
-                                    Text("다음 탑").font(.title2)
-                                    Text("제10층").font(.system(size: 64, weight: .light, design: .serif))
-                                }
-                                .foregroundStyle(DAColor.gold)
-                                .frame(width: proxy.size.width, height: proxy.size.height * 0.65)
-                            }
-                        } else {
-                            Image(sequence.backgroundAsset)
+                        Image(decorative: sequence.backgroundAsset)
                             .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            // All narrative artwork shares the original 8F/9F 4:3 composition.
-                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .center)
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height)
                             .clipped()
-                        }
+                            .overlay {
+                                if sequence == .towerHandoff {
+                                    ZStack {
+                                        Color.black.opacity(0.32)
+                                        VStack(spacing: 20) {
+                                            Text("다음 탑").font(.title2)
+                                            Text("제10층").font(.system(size: 64, weight: .light, design: .serif))
+                                        }
+                                        .foregroundStyle(DAColor.gold)
+                                        .shadow(color: .black, radius: 4)
+                                        .frame(width: proxy.size.width, height: proxy.size.height * 0.65)
+                                    }
+                                }
+                            }
+                            .allowsHitTesting(false)
                     }
                     .background(.black)
 

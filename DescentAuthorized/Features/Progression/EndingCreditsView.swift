@@ -95,7 +95,21 @@ struct EndingCreditsView: View {
             .scrollDisabled(isSuspended)
             .accessibilityIdentifier("ending.credits.scroll")
         }
-        .background(Color(red: 0.022, green: 0.025, blue: 0.03))
+        .background {
+            GeometryReader { viewport in
+                Image(decorative: "EndingCreditsArchive")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: viewport.size.width, height: viewport.size.height)
+                    .blur(radius: 6, opaque: true)
+                    .overlay(Color.black.opacity(0.66))
+                    .clipped()
+            }
+            .background(Color.black)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.voiceOverStatusDidChangeNotification)) { _ in
             isVoiceOverRunning = UIAccessibility.isVoiceOverRunning
         }
