@@ -1,0 +1,30 @@
+Source code: 1539c62
+Xcode 27.1 / SDK 27.1; code signing disabled. No upload.
+
+/tmp/c5-release-20261023-build.log
+SHA256: 8273dbe0da173f785a2a1ca5bf4ddf827231f0a57a908d5aaf2e90555726b4a3
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project DescentAuthorized.xcodeproj -scheme DescentAuthorized -configuration Release -sdk iphonesimulator -destination "generic/platform=iOS Simulator" -derivedDataPath /tmp/c5-release-20261018-build -jobs 2 ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO build
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:222:19: warning: value 'arView' was defined but never used; consider replacing with boolean test [#NoUsage]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:2400:13: warning: variable 'fixtures' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:2609:30: warning: 'loadAsync(contentsOf:withName:)' was deprecated in iOS 18.0: replaced by 'init(contentsOf:withName:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:2752:27: warning: 'loadAsync(contentsOf:withName:)' was deprecated in iOS 18.0: replaced by 'init(contentsOf:withName:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityCombatPresentation.swift:1496:37: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityCombatPresentation.swift:812:16: warning: 'loadAsync(contentsOf:withName:)' was deprecated in iOS 18.0: replaced by 'init(contentsOf:withName:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityProgressionPresentation.swift:182:50: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityProgressionPresentation.swift:205:13: warning: initialization of immutable value 'generation' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+2026-10-23 16:58:30.832 appintentsmetadataprocessor[92065:14394688] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+** BUILD SUCCEEDED **
+
+/tmp/c5-release-20261023-archive.log
+SHA256: fece792a98d459d9a89cc55346be05162032fc47548fcdb32831af58da968446
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project DescentAuthorized.xcodeproj -scheme DescentAuthorized -configuration Release -destination generic/platform=iOS -derivedDataPath /tmp/c5-release-20261018-build -archivePath /tmp/c5-release-20261023.xcarchive -jobs 2 CODE_SIGNING_ALLOWED=NO archive
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:222:19: warning: value 'arView' was defined but never used; consider replacing with boolean test [#NoUsage]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:2400:13: warning: variable 'fixtures' was never mutated; consider changing to 'let' constant [#VariableNeverMutated]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:2609:30: warning: 'loadAsync(contentsOf:withName:)' was deprecated in iOS 18.0: replaced by 'init(contentsOf:withName:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealitySceneController.swift:2752:27: warning: 'loadAsync(contentsOf:withName:)' was deprecated in iOS 18.0: replaced by 'init(contentsOf:withName:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityCombatPresentation.swift:1496:37: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityCombatPresentation.swift:812:16: warning: 'loadAsync(contentsOf:withName:)' was deprecated in iOS 18.0: replaced by 'init(contentsOf:withName:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityProgressionPresentation.swift:182:50: warning: 'generate(from:withName:options:)' was deprecated in iOS 18.0: replaced by 'init(image:withName:options:)' [#DeprecatedDeclaration]
+/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/RealityProgressionPresentation.swift:205:13: warning: initialization of immutable value 'generation' was never used; consider replacing with assignment to '_' or removing it [#NoUsage]
+2026-10-23 17:04:13.004 appintentsmetadataprocessor[93657:14411848] warning: Metadata extraction skipped, no AppIntents.framework dependency found
+** ARCHIVE SUCCEEDED **

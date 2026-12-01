@@ -189,6 +189,7 @@ private struct BattleCameraHitRegion: Shape {
 
 struct BattleView: View {
     @Environment(\.isGlyphInputSuspended) private var isInputSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
@@ -228,6 +229,7 @@ struct BattleView: View {
     @State private var cameraLookTranslationOrigin: CGSize?
     @State private var isDefeatPanelVisible = false
     @State private var defeatPresentationTask: Task<Void, Never>?
+    @State private var initializedEncounterIdentity: String?
 
     private var isRestartLoading: Bool {
         restartLoadingPresentation != nil
@@ -326,6 +328,13 @@ struct BattleView: View {
         .onChange(of: absoluteBarrierGuide != nil) { _, _ in synchronizePresentationSuspension() }
         .task(id: encounterIdentity) {
             gameFeedback.synchronizesProjectileAudio = realitySceneID != nil
+            // SwiftUI restarts this task after dismissing a full-screen cover.
+            // Keep the paused action, selected spell and log for the same encounter.
+            guard initializedEncounterIdentity != encounterIdentity else {
+                synchronizePresentationSuspension()
+                return
+            }
+            initializedEncounterIdentity = encounterIdentity
             battleLogEntries = []
             lastLoggedEventSequence = nil
             previewMana = nil
@@ -400,6 +409,8 @@ struct BattleView: View {
             synchronizePresentationSuspension()
         }
         .onDisappear {
+            guard !isSystemOverlayPresented else { return }
+            initializedEncounterIdentity = nil
             gameSession.cancelCombatPresentation()
             gameSession.setCombatPresentationSuspended(false)
             gameFeedback.synchronizesProjectileAudio = false
@@ -972,50 +983,51 @@ struct BattleView: View {
         return ZStack {
             Image(spell.battleCardFrameAssetName)
                 .resizable()
-                .scaledToFill()
                 .saturation(sealedTurns == nil ? 1 : 0.35)
 
             if let overlayAssetName = state.visualState.overlayAssetName {
                 Image(overlayAssetName)
                     .resizable()
-                    .scaledToFill()
             }
 
             if sealedTurns != nil {
                 SpellSealChainsOverlay()
             }
 
-            VStack(spacing: 5) {
-                Spacer(minLength: 30)
+            VStack(spacing: 3) {
+                Spacer(minLength: 0)
 
                 ZStack {
                     SpellGlyphPreview(spell: spell)
-                        .frame(width: min(76, width - 24), height: 76)
                         .opacity(sealedTurns == nil ? 1 : 0.38)
                     if sealedTurns != nil {
                         SpellSealVisualOverlay()
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: 76)
-
-                Spacer(minLength: 2)
+                .frame(width: min(56, width - 28), height: 46)
 
                 Text(spell.name)
                     .font(.system(size: 14, weight: .semibold, design: .serif))
                     .foregroundStyle(DAColor.body)
-                    .lineLimit(1).minimumScaleFactor(0.68)
-                    .background(.black.opacity(sealedTurns == nil ? 0 : 0.82))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
 
-                Text("\(spell.battleEffectRangeTitle) · \(spell.requiredStrokes)획")
+                Text(spell.battleEffectRangeTitle)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(DAColor.body.opacity(0.9))
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.86)
+
+                Text("\(spell.requiredStrokes)획")
                     .font(.caption2.monospacedDigit())
                     .foregroundStyle(DAColor.body.opacity(0.82))
-                    .lineLimit(1)
-                    .background(.black.opacity(sealedTurns == nil ? 0 : 0.82))
-
-                Spacer(minLength: 10)
             }
-            .padding(.horizontal, 12)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 7)
+            .padding(.top, 35)
+            .padding(.bottom, 11)
+            .frame(width: width, height: 176)
+            .background(sealedTurns == nil ? Color.clear : Color.black.opacity(0.45))
 
             VStack {
                 HStack {
@@ -1139,7 +1151,7 @@ struct BattleView: View {
 
     private func spellDetailOverlay(_ spell: SpellDefinition) -> some View {
         GeometryReader { proxy in
-            let panelWidth = min(760, proxy.size.width * 0.58)
+            let panelWidth = min(760, proxy.size.width * 0.58, max(1, proxy.size.height - 16) / 0.75)
             let panelHeight = panelWidth * 0.75
 
             ZStack {
@@ -1723,7 +1735,7 @@ struct BattleView: View {
 
     private var defeatOverlay: some View {
         GeometryReader { proxy in
-            let panelWidth = min(760, proxy.size.width * 0.58)
+            let panelWidth = min(760, proxy.size.width * 0.58, max(1, proxy.size.height - 16) / 0.75)
             let panelHeight = panelWidth * (2.0 / 3.0)
             let retryButtonWidth = panelWidth * 0.7
             let retryButtonHeight = panelHeight * 0.19

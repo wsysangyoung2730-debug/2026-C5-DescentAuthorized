@@ -16,8 +16,8 @@ struct PauseMenuView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let width = min(760, max(560, proxy.size.width - 96))
-            let height = min(670, max(540, proxy.size.height - 72))
+            let width = min(760, max(1, proxy.size.width - 32))
+            let height = min(670, max(1, proxy.size.height - 32))
 
             ZStack {
                 DASettingsBackdrop(imageName: "PauseMenuBackground")
@@ -88,15 +88,20 @@ struct PauseMenuView: View {
 
             Group {
                 if mode == .overview {
-                    overviewContent
-                        .transition(.opacity.combined(with: .scale(scale: 0.985)))
+                    ScrollView {
+                        overviewContent
+                    }
+                    .transition(.opacity)
                 } else {
-                    checkpointContent
-                        .transition(.opacity.combined(with: .scale(scale: 0.985)))
+                    ScrollView {
+                        checkpointContent
+                    }
+                    .transition(.opacity)
                 }
             }
-            .padding(.horizontal, 42)
-            .padding(.vertical, 34)
+            .padding(.horizontal, width < 560 ? 16 : 42)
+            .padding(.top, 70)
+            .padding(.bottom, 20)
 
             closeButton
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
@@ -182,29 +187,15 @@ struct PauseMenuView: View {
 
             ornamentDivider
 
-            ScrollView(showsIndicators: false) {
-                LazyVGrid(
-                    columns: [GridItem(.flexible()), GridItem(.flexible())],
-                    spacing: 10
-                ) {
-                    ForEach(unlockedCheckpoints, id: \.self) { checkpoint in
-                        checkpointButton(checkpoint)
-                    }
+            LazyVGrid(
+                columns: [GridItem(.adaptive(minimum: 220))],
+                spacing: 10
+            ) {
+                ForEach(unlockedCheckpoints, id: \.self) { checkpoint in
+                    checkpointButton(checkpoint)
                 }
-                .padding(.vertical, 2)
             }
-            .mask {
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .white, location: 0.025),
-                        .init(color: .white, location: 0.975),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
+            .padding(.vertical, 2)
 
             HStack(spacing: 12) {
                 Button {
@@ -230,15 +221,15 @@ struct PauseMenuView: View {
     private func pauseHeader(title: String, subtitle: String) -> some View {
         VStack(spacing: 7) {
             Text(title)
-                .font(.system(size: 40, weight: .medium, design: .serif))
+                .font(.system(size: 30, weight: .medium, design: .serif))
                 .foregroundStyle(PausePalette.title)
+                .fixedSize(horizontal: false, vertical: true)
             Text(subtitle)
                 .font(.system(size: 17, weight: .medium, design: .serif))
                 .foregroundStyle(PausePalette.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 54)
+        .multilineTextAlignment(.center)
     }
 
     private var ornamentDivider: some View {

@@ -1,0 +1,33 @@
+{
+  "device": {
+    "checks": [
+      "PASS: Korean bundle language",
+      "PASS: iPad only",
+      "PASS: Legacy fullscreen",
+      "PASS: Modern window support",
+      "PASS: Single shared game session",
+      "PASS: Four iPad orientations",
+      "PASS: Elapsed-time API reason",
+      "PASS: Local preferences API reason"
+    ],
+    "matchedRealityFiles": 2972,
+    "binarySHA256": "e74de3bddb524f4e527aaaf8921cd7de8b6d1939c2a745f62f4fd662a08434f0",
+    "realityInventorySHA256": "41f40f5b1aff337dca099882f960c54d67db19867df0cdfb728255dad1b96242"
+  },
+  "simulator": {
+    "checks": [
+      "PASS: Korean bundle language",
+      "PASS: iPad only",
+      "PASS: Legacy fullscreen",
+      "PASS: Modern window support",
+      "PASS: Single shared game session",
+      "PASS: Four iPad orientations",
+      "PASS: Elapsed-time API reason",
+      "PASS: Local preferences API reason"
+    ],
+    "matchedRealityFiles": 2972,
+    "binarySHA256": "43418ab8d3251dccd30cec90c2387919aeca86c45165c15b639e120fd07d8d92",
+    "realityInventorySHA256": "41f40f5b1aff337dca099882f960c54d67db19867df0cdfb728255dad1b96242"
+  },
+  "codeRevision": "cec6d2c0035b33eea26cd613ddc4c134777d84e7"
+}

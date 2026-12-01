@@ -1,0 +1,90 @@
+{
+  "checkpoint" : "observationDefeated",
+  "checkpointRewardChoices" : {
+    "8" : "floor8-purification",
+    "9" : "floor9-barrier"
+  },
+  "completedLowerRewardSites" : [
+
+  ],
+  "completedTrainingSpells" : [
+    "sealRelease",
+    "riftSeverance",
+    "barrierPiercing",
+    "basicBarrier",
+    "afterglowErasure",
+    "purificationGlyph"
+  ],
+  "currentFloor" : 8,
+  "currentScene" : "floor8DescentDoor",
+  "defeatedEnemies" : [
+    "observationAdministrator",
+    "recordsAdministrator",
+    "observationResidual"
+  ],
+  "equippedSpells" : [
+    "afterglowErasure",
+    "riftSeverance",
+    "barrierPiercing",
+    "basicBarrier",
+    "sealRelease",
+    "purificationGlyph"
+  ],
+  "furthestCheckpoint" : "observationDefeated",
+  "isDemoComplete" : false,
+  "learnedSpells" : [
+    "barrierPiercing",
+    "basicBarrier",
+    "riftSeverance",
+    "purificationGlyph",
+    "afterglowErasure",
+    "sealRelease"
+  ],
+  "loadoutTutorials" : [
+
+  ],
+  "lowerRewardChoices" : {
+
+  },
+  "lowerRewardOffers" : {
+
+  },
+  "playerHP" : 100,
+  "protectedAttack" : "afterglowErasure",
+  "protectedDefense" : "basicBarrier",
+  "readRecordIDs" : [
+    "floor9.entrance.erased-monitor",
+    "floor8.entrance.warning-tags",
+    "floor8.entrance.floor-anchor",
+    "9-entrance-01"
+  ],
+  "saveVersion" : 7,
+  "selectedRewardIDs" : [
+    "floor9-barrier",
+    "floor8-purification"
+  ],
+  "spellMastery" : [
+    "purificationGlyph",
+    {
+      "bestGrade" : "perfect",
+      "successfulCasts" : 1
+    }
+  ],
+  "tutorialProgress" : {
+    "completedSequences" : [
+
+    ],
+    "completedSteps" : [
+
+    ],
+    "failureCounts" : [
+
+    ],
+    "skippedSequences" : [
+
+    ]
+  },
+  "tutorials" : [
+
+  ]
+}

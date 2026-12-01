@@ -686,7 +686,7 @@ struct InvestigationConfiguration {
     let tutorial: InvestigationTutorialConfiguration?
 
     static let floor10 = InvestigationConfiguration(
-        areaTitle: "제10층 · 승인 관리 구역",
+        areaTitle: "승인 관리 구역",
         instruction: "시야를 드래그해 주변을 살피고 표시된 지점을 조사하십시오.",
         recordTitle: "제10층 조사 기록",
         headerAccent: DAColor.gold,
@@ -763,7 +763,7 @@ struct InvestigationConfiguration {
     )
 
     static let floor9 = InvestigationConfiguration(
-        areaTitle: "제9층 · 중앙 기록실 입구",
+        areaTitle: "중앙 기록실 입구",
         instruction: "공간의 표식을 눌러 입구 기록을 확인하십시오.",
         recordTitle: "제9층 입구 조사 기록",
         headerAccent: Color(red: 0.76, green: 0.56, blue: 0.3),
@@ -809,7 +809,7 @@ struct InvestigationConfiguration {
     )
 
     static let floor8 = InvestigationConfiguration(
-        areaTitle: "제8층 · 균열 관측실 전초",
+        areaTitle: "균열 관측실 전초",
         instruction: "공간의 표식을 눌러 입구 기록을 확인하십시오.",
         recordTitle: "제8층 입구 조사 기록",
         headerAccent: Color(red: 0.22, green: 0.78, blue: 0.96),

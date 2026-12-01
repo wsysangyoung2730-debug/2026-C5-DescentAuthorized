@@ -5,6 +5,7 @@ struct LowerFloorFlowView: View {
     @EnvironmentObject private var gameSession: GameSessionStore
     @EnvironmentObject private var appSettings: AppSettings
     @Environment(\.isGlyphInputSuspended) private var inputSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
     let current: ExpansionProgress
     @ObservedObject var sceneController: RealitySceneController
     @Binding var retryLoadingPresentation: SceneRetryLoadingPresentation?
@@ -13,6 +14,7 @@ struct LowerFloorFlowView: View {
     let onRestartBattle: () -> Void
     @State private var showsBag = false
     @State private var selectedRecord: ExpansionInvestigationRecord?
+    @State private var initializedSceneIdentity: String?
 
     var body: some View {
         ZStack {
@@ -22,11 +24,20 @@ struct LowerFloorFlowView: View {
             }
             content
         }
-        .task(id: "\(current.floorNumber)-\(current.residualIndex)-\(current.stage.rawValue)") { synchronizeScene() }
+        .task(id: sceneIdentity) {
+            guard initializedSceneIdentity != sceneIdentity else { return }
+            initializedSceneIdentity = sceneIdentity
+            synchronizeScene()
+        }
         .onChange(of: gameSession.progress.readRecordIDs) { _, _ in synchronizeScene() }
         .onChange(of: appSettings.graphicsQuality) { _, _ in prefetchNextScene() }
         .onChange(of: inputSuspended) { _, value in sceneController.setActorMotionSuspended(value) }
-        .onDisappear { learningInputActive = false; sceneController.setActorMotionSuspended(false) }
+        .onDisappear {
+            guard !isSystemOverlayPresented else { return }
+            initializedSceneIdentity = nil
+            learningInputActive = false
+            sceneController.setActorMotionSuspended(false)
+        }
         .onChange(of: current.stage) { _, _ in
             selectedRecord = nil
             showsBag = false
@@ -35,6 +46,10 @@ struct LowerFloorFlowView: View {
             selectedRecord = nil
             showsBag = false
         }
+    }
+
+    private var sceneIdentity: String {
+        "\(current.floorNumber)-\(current.residualIndex)-\(current.stage.rawValue)"
     }
 
     @ViewBuilder private var content: some View {
@@ -58,8 +73,8 @@ struct LowerFloorFlowView: View {
                     spell: SpellCatalog.middleDoor(floor: current.floorNumber, residualTransfer: current.stage == .residualGate), inputPreference: appSettings.inputPreference,
                     availableMana: 100, availableStrokes: 2, presentation: GateSealGlyphPresentation(), sceneController: sceneController, floorNumber: current.floorNumber,
                     destinationTitle: current.stage == .residualGate ? "잔류체 B 구역으로" : "관리자 구역으로") { submission in
-                        guard submission.evaluation.succeeded else { return }
-                        gameSession.send(.releaseExpansionSeal(submission.evaluation.grade))
+                        guard submission.evaluation.succeeded else { return false }
+                        return gameSession.sendChecked(.releaseExpansionSeal(submission.evaluation.grade))
                     }
             }
         case .recordReward, .reward:
@@ -132,7 +147,7 @@ struct LowerFloorFlowView: View {
         let read = visible.allSatisfy { gameSession.progress.readRecordIDs.contains($0.id) }
         return HStack(spacing: 26) {
             VStack(alignment: .leading, spacing: 18) {
-                Text("제\(current.floorNumber)층 · \(current.areaName)")
+                Text(current.areaName)
                     .font(.title2.weight(.semibold)).foregroundStyle(DAColor.gold)
                 Text(followup ? "다른 조사 구역에서 남은 집행을 추적하십시오." : "남겨진 기록을 열람하여 첫 번째 잔류체를 확인하십시오.")
                     .foregroundStyle(DAColor.body)

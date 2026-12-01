@@ -1,0 +1,8 @@
+PASS: Korean bundle language
+PASS: iPad only
+PASS: Legacy fullscreen
+PASS: Modern window support
+PASS: Single shared game session
+PASS: Four iPad orientations
+PASS: Elapsed-time API reason
+PASS: Local preferences API reason

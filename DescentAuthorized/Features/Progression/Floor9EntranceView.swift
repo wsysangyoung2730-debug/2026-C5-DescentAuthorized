@@ -5,6 +5,8 @@ struct Floor9EntranceView: View {
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
 
+    @State private var isEntryButtonVisible = false
+
     let sceneController: RealitySceneController
     var onPrepareEntry: () -> Void = {}
 
@@ -66,11 +68,15 @@ struct Floor9EntranceView: View {
                     .padding(.top, 16)
 
                 enterButton
+                    .onScrollVisibilityChange(threshold: 0.5) { isEntryButtonVisible = $0 }
                     .padding(.top, 14)
             }
             .padding(.horizontal, 30)
             .padding(.top, 30)
             .padding(.bottom, 28)
+        }
+        .overlay(alignment: .topTrailing) {
+            if !isEntryButtonVisible { EntranceScrollHint() }
         }
         .frame(width: width)
         .frame(maxHeight: .infinity)
@@ -111,11 +117,11 @@ struct Floor9EntranceView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Spacer()
                 statusBadge
+                Spacer()
             }
 
-            Text("제9층 기록 보존 구역")
+            Text("기록 보존 구역")
                 .font(.system(size: 32, weight: .semibold, design: .serif))
                 .foregroundStyle(Floor9EntrancePalette.title)
 

@@ -1,0 +1,113 @@
+{
+  "checkpoint" : "floor5SealedDoor",
+  "checkpointRewardChoices" : {
+    "6" : "floor6-delay",
+    "7" : "floor7-axis",
+    "8" : "floor8-purification",
+    "9" : "floor9-barrier"
+  },
+  "completedLowerRewardSites" : [
+
+  ],
+  "completedTrainingSpells" : [
+    "afterglowErasure",
+    "purificationGlyph",
+    "executionDelay",
+    "sealRelease",
+    "outputReduction",
+    "axisSeverance",
+    "barrierPiercing",
+    "basicBarrier",
+    "riftSeverance"
+  ],
+  "currentFloor" : 7,
+  "currentScene" : "demoComplete",
+  "defeatedEnemies" : [
+    "coordinateDriftResidual",
+    "causalityVerificationAdministrator",
+    "observationResidual",
+    "coordinateCorrectionAdministrator",
+    "memoryOmissionResidual",
+    "delayedConsequenceResidual",
+    "recordsAdministrator",
+    "observationAdministrator"
+  ],
+  "equippedSpells" : [
+    "afterglowErasure",
+    "riftSeverance",
+    "barrierPiercing",
+    "basicBarrier",
+    "sealRelease",
+    "purificationGlyph"
+  ],
+  "expansion" : {
+    "descentStage" : 0,
+    "floorNumber" : 5,
+    "residualIndex" : 0,
+    "stage" : "sealedDoor"
+  },
+  "furthestCheckpoint" : "floor5SealedDoor",
+  "isDemoComplete" : true,
+  "learnedSpells" : [
+    "sealRelease",
+    "riftSeverance",
+    "barrierPiercing",
+    "axisSeverance",
+    "basicBarrier",
+    "purificationGlyph",
+    "executionDelay",
+    "afterglowErasure",
+    "outputReduction"
+  ],
+  "loadoutTutorials" : [
+
+  ],
+  "lowerRewardChoices" : {
+
+  },
+  "lowerRewardOffers" : {
+
+  },
+  "playerHP" : 100,
+  "protectedAttack" : "afterglowErasure",
+  "protectedDefense" : "basicBarrier",
+  "readRecordIDs" : [
+    "floor6.residue.result-reel",
+    "floor9.entrance.erased-monitor",
+    "floor7.residue.fractured-map",
+    "floor7.residue.calibration-log",
+    "floor6.residue.delayed-evidence",
+    "9-entrance-01",
+    "floor8.entrance.warning-tags",
+    "floor8.entrance.floor-anchor",
+    "floor5.residue.missing-voice",
+    "floor5.residue.blank-name-tags"
+  ],
+  "saveVersion" : 7,
+  "selectedRewardIDs" : [
+    "floor9-barrier",
+    "floor8-purification",
+    "floor7-axis",
+    "floor6-delay"
+  ],
+  "spellMastery" : [
+
+  ],
+  "tutorialProgress" : {
+    "completedSequences" : [
+
+    ],
+    "completedSteps" : [
+
+    ],
+    "failureCounts" : [
+
+    ],
+    "skippedSequences" : [
+
+    ]
+  },
+  "tutorials" : [
+
+  ]
+}

@@ -1,0 +1,23 @@
+warning: /Users/sangyoung/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /Users/sangyoung/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+Building for debugging...
+[Computing dependencies]
+[3 / 8] DescentAuthorizedCoreTests-product
+[4 / 8] DescentAuthorizedCoreTests-product
+[6 / 10] DescentAuthorizedCoreTests-product
+[11 / 13] DescentAuthorizedCoreTests-product
+[12 / 13] DescentAuthorizedCoreTests-product
+Build complete! (5.27초)
+Test Suite 'Selected tests' started at 2026-10-25 14:22:53.730.
+Test Suite 'DescentAuthorizedCoreTests.xctest' started at 2026-10-25 14:22:53.737.
+Test Suite 'RewardSelectionPersistenceTests' started at 2026-10-25 14:22:53.737.
+Test Case '-[DescentAuthorizedCoreTests.RewardSelectionPersistenceTests testLearningSaveFailureKeepsSelectedLessonAndRetryCompletesOnlyOnce]' started.
+Test Case '-[DescentAuthorizedCoreTests.RewardSelectionPersistenceTests testLearningSaveFailureKeepsSelectedLessonAndRetryCompletesOnlyOnce]' passed (0.060 seconds).
+Test Case '-[DescentAuthorizedCoreTests.RewardSelectionPersistenceTests testSelectionSaveFailureCanRetryWithoutGrantingOrSelectingTwice]' started.
+Test Case '-[DescentAuthorizedCoreTests.RewardSelectionPersistenceTests testSelectionSaveFailureCanRetryWithoutGrantingOrSelectingTwice]' passed (0.037 seconds).
+Test Suite 'RewardSelectionPersistenceTests' passed at 2026-10-25 14:22:53.836.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.097 (0.099) seconds
+Test Suite 'DescentAuthorizedCoreTests.xctest' passed at 2026-10-25 14:22:53.836.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.097 (0.099) seconds
+Test Suite 'Selected tests' passed at 2026-10-25 14:22:53.836.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.097 (0.106) seconds

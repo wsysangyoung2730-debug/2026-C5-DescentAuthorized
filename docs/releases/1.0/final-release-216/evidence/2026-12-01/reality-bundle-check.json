@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "259e50d",
+  "sourceCount": 2972,
+  "bundleCount": 2972,
+  "missing": [],
+  "extra": [],
+  "mismatch": [],
+  "executableSHA256": "6923318912a31869e483da3dcd97efa1717b9d9fb617b30ce7e0f28ce2d23706",
+  "appBytes": 1610673124,
+  "bundleFileCount": 3000,
+  "metadata": {
+    "CFBundleIdentifier": "com.wsysangyoung.DescentAuthorized",
+    "CFBundleShortVersionString": "0.1.0",
+    "CFBundleVersion": "1",
+    "MinimumOSVersion": "18.0",
+    "DTSDKName": "iphonesimulator27.1",
+    "DTXcode": "2710",
+    "UIDeviceFamily": [
+      2
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+PASS floor01-boss-preparation.json: floor=1, scene=demoComplete, checkpoint=floor1BossEncounter, HP=100, stage=bossPreparation, descentStage=0, learned=15, defeated=20, rewards=10, loadoutIssues=0
+PASS floor01 normal preparation -> bossEncounter -> bossBattle -> playerTurn
+PASS floor05-middle-gate.json: floor=5, scene=demoComplete, checkpoint=floor5SealedDoor, HP=100, stage=sealedDoor, descentStage=0, learned=9, defeated=8, rewards=4, loadoutIssues=0
+PASS floor05 valid seal -> bossPreparation
+PASS floor07-descent.json: floor=7, scene=demoComplete, checkpoint=floor7Descent, HP=100, stage=descent, descentStage=0, learned=7, defeated=5, rewards=3, loadoutIssues=0
+PASS floor07 two approvals -> floor06 entrance; failed input is UI-only and unlimited for floor7
+PASS floor08-descent-entrance.json: floor=8, scene=floor8DescentDoor, checkpoint=observationDefeated, HP=100, stage=legacy, descentStage=0, learned=6, defeated=3, rewards=2, loadoutIssues=0
+PASS floor08 approval -> floor07 entrance

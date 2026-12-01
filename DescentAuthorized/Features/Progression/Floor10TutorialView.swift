@@ -59,14 +59,14 @@ struct Floor10TutorialView: View {
         case .floor10Office:
             spellDiscovery(
                 spell: SpellCatalog.afterglowErasure,
-                code: "10-B / 폐쇄 사무실",
+                code: "폐쇄 사무실",
                 body: "찢어진 비상 시전 양식의 문자가 뜻으로 읽힌다. 기억에는 없지만 손은 획의 순서를 알고 있다."
             )
 
         case .floor10GlyphArchive:
             spellDiscovery(
                 spell: SpellCatalog.riftSeverance,
-                code: "10-C / 문양 자료 구역",
+                code: "문양 자료 구역",
                 body: "훼손되지 않은 두 번째 공격 문양이 서류함 안쪽에 남아 있다. 아래층에 대비하려면 더 까다로운 서명을 익혀야 한다."
             )
 
@@ -94,14 +94,14 @@ struct Floor10TutorialView: View {
             tutorialSequence: spell.id == .afterglowErasure ? .afterglowDiscovery : nil,
             failureMechanic: tutorialMechanic(for: spell.id)
         ) { grade in
-            gameSession.send(.completeScrollLearning(spell: spell.id, grade: grade))
+            gameSession.sendChecked(.completeScrollLearning(spell: spell.id, grade: grade))
         }
     }
 
     private var trainingScene: some View {
         let spell = trainingSpell
         return VStack(alignment: .leading, spacing: 14) {
-            sceneCode("10-D / 시전 시험 벽면")
+            sceneCode("시전 시험 벽면")
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("훈련 표적에 \(spell.name) 시전")
@@ -258,9 +258,25 @@ struct Floor10TutorialView: View {
     }
 }
 
+struct EntranceScrollHint: View {
+    var body: some View {
+        Label("아래로 스크롤", systemImage: "arrow.down")
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(DAColor.gold)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(DAColor.background.opacity(0.94), in: Capsule())
+            .padding(.trailing, 18)
+            .padding(.top, 12)
+            .allowsHitTesting(false)
+    }
+}
+
 struct FloorEntrancePanel: View {
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
+
+    @State private var isEntryButtonVisible = false
 
     let configuration: FloorEntranceConfiguration
     let action: () -> Void
@@ -341,11 +357,15 @@ struct FloorEntrancePanel: View {
                 Spacer(minLength: 34)
 
                 actionButton
+                    .onScrollVisibilityChange(threshold: 0.5) { isEntryButtonVisible = $0 }
             }
             .padding(.horizontal, 32)
             .padding(.top, 34)
             .padding(.bottom, 30)
             .frame(minHeight: min(760, viewportHeight), alignment: .top)
+        }
+        .overlay(alignment: .topTrailing) {
+            if !isEntryButtonVisible { EntranceScrollHint() }
         }
         .frame(width: width)
         .frame(maxHeight: .infinity)
@@ -485,7 +505,7 @@ struct FloorEntranceConfiguration {
     let actionIcon: String
 
     static let floor10 = FloorEntranceConfiguration(
-        code: "10-A / 폐쇄 회의실",
+        code: "폐쇄 회의실",
         title: "기억보다 먼저 깨어난 문양",
         summary: "비상등과 손등의 흔적이 서로 다른 박자로 빛난다.\n출입문은 잠겼지만 관리 단말에는 하강 봉인 절차가 남아 있다.",
         accent: Color(red: 0.88, green: 0.34, blue: 0.78),
@@ -519,7 +539,7 @@ struct FloorEntranceConfiguration {
     )
 
     static let floor8Administrator = FloorEntranceConfiguration(
-        code: "8-D / 관측 본실",
+        code: "관측 본실",
         title: "관측 관리자 조우 준비",
         summary: "금빛 봉인이 해제되자 관측 본실의 장비가 다시 움직이기 시작한다.\n관리자와 조우하기 전에 출전 주문을 최종 확인해야 한다.",
         accent: Color(red: 0.48, green: 0.32, blue: 0.92),
@@ -537,7 +557,7 @@ struct FloorEntranceConfiguration {
 
     static func expansionSealAccess(floorNumber: Int, playerHP: Int) -> FloorEntranceConfiguration {
         FloorEntranceConfiguration(
-            code: "\(floorNumber)-A / 잔류체 구역",
+            code: ExpansionProgress(floorNumber: floorNumber).areaName,
             title: "잔류체 무력화",
             summary: "잔류체의 반응이 잦아들었다.\n관리자 구역으로 향하려면 남아 있는 봉인을 해제해야 한다.",
             accent: DAColor.gold,
@@ -560,7 +580,7 @@ struct FloorEntranceConfiguration {
         let records = ExpansionInvestigationCatalog.records(for: current.floorNumber)
         let record = index == 0 ? records.first : records.last
         return FloorEntranceConfiguration(
-            code: "제\(current.floorNumber)층 / \(current.showsBoss ? "관리자" : "잔류체 \(index == 0 ? "A" : "B")")",
+            code: current.areaName,
             title: enemy?.name ?? current.areaName,
             summary: current.showsBoss ? "관리자 구역의 봉인이 해제되었다.\n출전 주문을 확인하고 심사에 맞선다." : record?.body ?? "조사를 마쳤습니다.",
             accent: current.showsBoss ? DAColor.magicGlow : DAColor.defense,
@@ -586,7 +606,7 @@ struct FloorEntranceConfiguration {
             ? Color(red: 0.48, green: 0.32, blue: 0.92)
             : Color(red: 0.22, green: 0.78, blue: 0.96)
         return FloorEntranceConfiguration(
-            code: "\(floorNumber)-\(isBoss ? "B" : "A") / \(areaName)",
+            code: areaName,
             title: isBoss ? "제\(floorNumber)층 관리자 조우 준비" : "제\(floorNumber)층 잔류체 조우 준비",
             summary: isBoss
                 ? "관리자 구역의 봉인이 해제되었다.\n구역에 입장하기 전에 출전 주문과 보호 대상을 최종 확인한다."

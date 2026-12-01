@@ -74,6 +74,7 @@ struct HomeView: View {
     }
 
     private func returnToTitle() {
+        gameSession.endGameplayPresentation()
         isShowingGameSystemOverlay = false
         isPlaying = false
     }

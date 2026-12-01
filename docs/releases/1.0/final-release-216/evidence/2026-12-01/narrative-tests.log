@@ -1,0 +1,21 @@
+Building for debugging...
+[Planning deferred tasks]
+[1 / 1]
+[9 / 34] DescentAuthorizedCore
+[11 / 36] DescentAuthorizedCore
+[21 / 32] DescentAuthorizedCoreTests-product
+[32 / 43] DescentAuthorizedCoreTests-product
+[36 / 42] DescentAuthorizedCoreTests-product
+[38 / 42] DescentAuthorizedCoreTests-product
+Build complete! (4.62초)
+Test Suite 'Selected tests' started at 2026-12-01 09:59:06.230.
+Test Suite 'DescentAuthorizedCoreTests.xctest' started at 2026-12-01 09:59:06.232.
+Test Suite 'NarrativeCompletionTests' started at 2026-12-01 09:59:06.232.
+Test Case '-[DescentAuthorizedCoreTests.NarrativeCompletionTests testDefeatedDialogueRetriesFailedSaveWithoutAdvancingTwice]' started.
+Test Case '-[DescentAuthorizedCoreTests.NarrativeCompletionTests testDefeatedDialogueRetriesFailedSaveWithoutAdvancingTwice]' passed (0.023 seconds).
+Test Suite 'NarrativeCompletionTests' passed at 2026-12-01 09:59:06.255.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.023 (0.023) seconds
+Test Suite 'DescentAuthorizedCoreTests.xctest' passed at 2026-12-01 09:59:06.255.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.023 (0.023) seconds
+Test Suite 'Selected tests' passed at 2026-12-01 09:59:06.255.
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.023 (0.025) seconds

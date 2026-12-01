@@ -13,7 +13,7 @@ final class GameSessionStore: ObservableObject {
     @Published var presentedError: PresentedGameError?
 
     private struct CombatSnapshot {
-        let progress: GameProgress
+        var progress: GameProgress
         var battle: BattleState
     }
 
@@ -71,18 +71,31 @@ final class GameSessionStore: ObservableObject {
 
     @discardableResult
     func send(_ command: DemoCommand) -> [DemoSessionEvent] {
+        var cancelsPresentationOnSuccess = false
         if isCombatPresentationActive {
             switch command {
             case .castSpell, .finishTurn: return []
-            default: cancelCombatPresentation()
+            case .beginTutorial, .completeTutorialStep, .completeTutorial, .skipTutorial,
+                 .recordTutorialFailure, .requestTutorialReplay, .resetTutorials:
+                // Settings may reset a guide and immediately start it again.
+                // Tutorial metadata must not expose the already-resolved battle
+                // or discard the remaining attack/death presentation.
+                break
+            default: cancelsPresentationOnSuccess = true
             }
         }
         let previousProgress = progress
         let previousBattle = battleState
         do {
             let events = try coordinator.execute(command)
+            // The coordinator commits transactionally. Keep its matching visible
+            // snapshot and timer if validation or persistence rejects navigation.
+            if cancelsPresentationOnSuccess { cancelCombatPresentation() }
             latestCommandEvents = events
             session = coordinator.session
+            // Keep the displayed combat scene/HP intact, but let guide progress
+            // update immediately instead of reverting until the attack ends.
+            combatSnapshot?.progress.tutorialProgress = session.progress.tutorialProgress
             presentedError = nil
             reportAchievementSnapshot(events: events)
             let steps = CombatPresentationTimeline.steps(for: events)
@@ -122,7 +135,6 @@ final class GameSessionStore: ObservableObject {
             )
             return false
         }
-        cancelCombatPresentation()
         do {
             if isRecoverySession {
                 var replacement = try GameSessionCoordinator(
@@ -135,6 +147,7 @@ final class GameSessionStore: ObservableObject {
             } else {
                 try coordinator.replaceWithNewGame()
             }
+            cancelCombatPresentation()
             session = coordinator.session
             latestEvents = []
             latestCommandEvents = []
@@ -189,6 +202,12 @@ final class GameSessionStore: ObservableObject {
         nextCombatStepDelay = 0
         isCombatPresentationActive = false
         currentEnemyActionPresentation = nil
+    }
+
+    /// Leaving the game owns teardown, even when a system cover is still presented.
+    func endGameplayPresentation() {
+        cancelCombatPresentation()
+        setCombatPresentationSuspended(false)
     }
 
     private func beginCombatPresentation(

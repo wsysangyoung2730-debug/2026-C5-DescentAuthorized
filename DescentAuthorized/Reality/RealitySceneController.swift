@@ -113,6 +113,7 @@ final class RealitySceneController: ObservableObject {
     private var bossRoomSweepSuspended = false
     private var bossRoomSweepSkipRequested = false
     private var battleCameraImpactTask: Task<Void, Never>?
+    private var actorMotionSuspended = false
     private let actorMotion = RealityActorMotionPlayer()
     private var enemyPreviewRevealTask: Task<Void, Never>?
     private var investigationAnchorEntities: [String: Entity] = [:]
@@ -175,6 +176,7 @@ final class RealitySceneController: ObservableObject {
     private var requestedEnemyPreviewVisibility = true
     private var requestedDescentState: RealityDescentPresentationState = .inactive
     private var requestedRewardState: RealityRewardPresentationState = .inactive
+    private var isRewardPresentationSuspended = false
     private var pendingCombatCues: [RealityCombatCue] = []
     private let erasureZoneRenderer = RealityErasureZoneRenderer()
     private let combatVFXRenderer = RealityCombatVFXRenderer()
@@ -639,17 +641,12 @@ final class RealitySceneController: ObservableObject {
                     from: snapshot,
                     transientYaw: yawOffset
                 )
-                cameraEntity.move(
+                guard await self.animateBattleCamera(
+                    cameraEntity,
                     to: Transform(matrix: impactMatrix),
-                    relativeTo: nil,
                     duration: Double(keyframe.milliseconds) / 1_000,
-                    timingFunction: .easeInOut
-                )
-                do {
-                    try await Task.sleep(for: .milliseconds(keyframe.milliseconds))
-                } catch {
-                    return
-                }
+                    easeIn: false
+                ) else { return }
             }
             guard generation == self.battleCameraImpactGeneration else { return }
             cameraEntity.stopAllAnimations(recursive: false)
@@ -691,30 +688,47 @@ final class RealitySceneController: ObservableObject {
             return
         }
 
-        cameraEntity.move(
-            to: settledTransform,
-            relativeTo: nil,
-            duration: 0.16,
-            timingFunction: .easeIn
-        )
-        do {
-            try await Task.sleep(for: .milliseconds(160))
-        } catch {
-            return
-        }
-        guard !Task.isCancelled else { return }
+        guard await animateBattleCamera(cameraEntity, to: settledTransform,
+                                        duration: 0.16, easeIn: true) else { return }
+        _ = await animateBattleCamera(cameraEntity, to: fallenTransform,
+                                     duration: 0.58, easeIn: true)
+    }
 
-        cameraEntity.move(
-            to: fallenTransform,
-            relativeTo: nil,
-            duration: 0.58,
-            timingFunction: .easeIn
-        )
-        do {
-            try await Task.sleep(for: .milliseconds(580))
-        } catch {
-            return
+    /// RealityKit's move animation keeps running under a SwiftUI cover. Advance
+    /// the camera on the same active-time clock as the suspended combat actors.
+    private func animateBattleCamera(
+        _ camera: PerspectiveCamera,
+        to target: Transform,
+        duration: TimeInterval,
+        easeIn: Bool,
+        isSuspended: (() -> Bool)? = nil,
+        isCurrent: () -> Bool = { true }
+    ) async -> Bool {
+        let origin = Transform(matrix: camera.transformMatrix(relativeTo: nil))
+        let scene = requestedSceneID
+        var playback = BossRoomSweepPlayback(duration: duration)
+        var previousTick = ProcessInfo.processInfo.systemUptime
+        while !Task.isCancelled, camera === cameraEntity, requestedSceneID == scene, isCurrent() {
+            let now = ProcessInfo.processInfo.systemUptime
+            let delta = now - previousTick
+            previousTick = now
+            let suspended = (isSuspended?() ?? actorMotionSuspended) || UIApplication.shared.applicationState != .active
+            playback.advance(elapsed: delta, isSuspended: suspended)
+            if !suspended {
+                let fraction = Float(playback.elapsedTime / duration)
+                let eased = easeIn ? fraction * fraction : fraction * fraction * (3 - 2 * fraction)
+                let transform = Transform(
+                    scale: simd_mix(origin.scale, target.scale, SIMD3(repeating: eased)),
+                    rotation: simd_slerp(origin.rotation, target.rotation, eased),
+                    translation: simd_mix(origin.translation, target.translation, SIMD3(repeating: eased))
+                )
+                camera.setTransformMatrix(transform.matrix, relativeTo: nil)
+                if playback.isFinished { return true }
+            }
+            do { try await Task.sleep(for: .milliseconds(16)) }
+            catch { return false }
         }
+        return false
     }
 
     func playDescentSealRejectionCamera(reducedMotion: Bool) async {
@@ -733,7 +747,11 @@ final class RealitySceneController: ObservableObject {
         }
 
         if reducedMotion {
-            try? await Task.sleep(for: .milliseconds(280))
+            _ = await waitForDescentPresentation(
+                milliseconds: 280,
+                isSuspended: { self.bossRoomSweepSuspended || UIApplication.shared.applicationState != .active },
+                isCurrent: { generation == self.descentCameraEffectGeneration }
+            )
             return
         }
 
@@ -753,17 +771,14 @@ final class RealitySceneController: ObservableObject {
                 from: baseMatrix,
                 horizontalOffset: keyframe.horizontalOffset
             ))
-            cameraEntity.move(
+            guard await animateBattleCamera(
+                cameraEntity,
                 to: transform,
-                relativeTo: nil,
                 duration: Double(keyframe.milliseconds) / 1_000,
-                timingFunction: .easeInOut
-            )
-            do {
-                try await Task.sleep(for: .milliseconds(keyframe.milliseconds))
-            } catch {
-                return
-            }
+                easeIn: false,
+                isSuspended: { self.bossRoomSweepSuspended },
+                isCurrent: { generation == self.descentCameraEffectGeneration }
+            ) else { return }
         }
     }
 
@@ -807,65 +822,41 @@ final class RealitySceneController: ObservableObject {
         cameraEntity.camera = snapshot.camera
 
         if reducedMotion {
+            guard await waitForDescentPresentation(
+                milliseconds: 0,
+                isSuspended: { self.bossRoomSweepSuspended || UIApplication.shared.applicationState != .active },
+                isCurrent: { generation == self.descentCameraEffectGeneration }
+            ) else { return }
             cameraEntity.setTransformMatrix(groundedTransform.matrix, relativeTo: nil)
-            try? await Task.sleep(for: .milliseconds(650))
+            _ = await waitForDescentPresentation(
+                milliseconds: 650,
+                isSuspended: { self.bossRoomSweepSuspended || UIApplication.shared.applicationState != .active },
+                isCurrent: { generation == self.descentCameraEffectGeneration }
+            )
             return
         }
 
-        cameraEntity.move(
-            to: bracedTransform,
-            relativeTo: nil,
-            duration: 0.24,
-            timingFunction: .easeIn
-        )
-        do {
-            try await Task.sleep(for: .milliseconds(240))
-        } catch {
-            return
+        let stages: [(transform: Transform, duration: TimeInterval, easeIn: Bool)] = [
+            (bracedTransform, 0.24, true),
+            (fallingTransform, 0.86, true),
+            (impactTransform, 0.34, true),
+            (groundedTransform, 0.22, false)
+        ]
+        for stage in stages {
+            guard await animateBattleCamera(
+                cameraEntity,
+                to: stage.transform,
+                duration: stage.duration,
+                easeIn: stage.easeIn,
+                isSuspended: { self.bossRoomSweepSuspended },
+                isCurrent: { generation == self.descentCameraEffectGeneration }
+            ) else { return }
         }
-        guard !Task.isCancelled,
-              generation == descentCameraEffectGeneration else { return }
-
-        cameraEntity.move(
-            to: fallingTransform,
-            relativeTo: nil,
-            duration: 0.86,
-            timingFunction: .easeIn
+        _ = await waitForDescentPresentation(
+            milliseconds: 700,
+            isSuspended: { self.bossRoomSweepSuspended || UIApplication.shared.applicationState != .active },
+            isCurrent: { generation == self.descentCameraEffectGeneration }
         )
-        do {
-            try await Task.sleep(for: .milliseconds(860))
-        } catch {
-            return
-        }
-        guard !Task.isCancelled,
-              generation == descentCameraEffectGeneration else { return }
-
-        cameraEntity.move(
-            to: impactTransform,
-            relativeTo: nil,
-            duration: 0.34,
-            timingFunction: .easeIn
-        )
-        do {
-            try await Task.sleep(for: .milliseconds(340))
-        } catch {
-            return
-        }
-        guard !Task.isCancelled,
-              generation == descentCameraEffectGeneration else { return }
-
-        cameraEntity.move(
-            to: groundedTransform,
-            relativeTo: nil,
-            duration: 0.22,
-            timingFunction: .easeOut
-        )
-        do {
-            try await Task.sleep(for: .milliseconds(220))
-            try await Task.sleep(for: .milliseconds(700))
-        } catch {
-            return
-        }
     }
 
     func resetDescentCamera() {
@@ -1159,6 +1150,7 @@ final class RealitySceneController: ObservableObject {
     }
 
     func setActorMotionSuspended(_ suspended: Bool) {
+        actorMotionSuspended = suspended
         actorMotion.setSuspended(suspended)
         combatVFXRenderer.setIntentEffectsSuspended(suspended)
         combatStatusRenderer.setSuspended(suspended)
@@ -1254,6 +1246,15 @@ final class RealitySceneController: ObservableObject {
         await progressionVFXRenderer.waitForDoorOpening()
     }
 
+    func setDescentOpeningSuspended(_ suspended: Bool) {
+        progressionVFXRenderer.setDoorOpeningSuspended(suspended)
+    }
+
+    func setRewardPresentationSuspended(_ suspended: Bool) {
+        isRewardPresentationSuspended = suspended
+        progressionVFXRenderer.setRewardPresentationSuspended(suspended)
+    }
+
     func setRewardPresentation(
         _ state: RealityRewardPresentationState,
         reducedMotion: Bool
@@ -1272,6 +1273,8 @@ final class RealitySceneController: ObservableObject {
                     guard self.requestedRewardState == .appearing else { return }
                     if case .failed = self.loadState { return }
                     if case .ready(let readyScene) = self.loadState, readyScene == sceneID,
+                       !self.isRewardPresentationSuspended,
+                       UIApplication.shared.applicationState == .active,
                        self.isReady(sceneID: sceneID, cameraPreset: .rewardSelection) {
                         self.progressionVFXRenderer.presentReward(.appearing, registry: self.registry, reducedMotion: reducedMotion)
                         return

@@ -1,5 +1,6 @@
 import Foundation
 import GameKit
+import Network
 import UIKit
 
 @MainActor
@@ -28,7 +29,9 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
     private let defaults: UserDefaults
     private let ledgerKey: String
     private var ledger: GameAchievementLedger
-    private var isReporting = false
+    private var reportQueue = GameAchievementReportQueue()
+    private var pathMonitor: NWPathMonitor?
+    private var isApplicationActive = true
     private var didInstallAuthenticationHandler = false
 
     init(
@@ -46,6 +49,10 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
         } else {
             ledger = GameAchievementLedger()
         }
+    }
+
+    deinit {
+        pathMonitor?.cancel()
     }
 
     var isAuthenticated: Bool {
@@ -67,6 +74,7 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
     }
 
     func authenticate(force: Bool = false) {
+        startNetworkMonitoringIfNeeded()
         if didInstallAuthenticationHandler && !force {
             flushPendingAchievements()
             return
@@ -96,7 +104,36 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
         authenticationRequest = nil
         if GKLocalPlayer.local.isAuthenticated {
             markAuthenticated()
+        } else if authenticationState == .authenticating {
+            authenticationState = .unavailable
         }
+    }
+
+    func setApplicationActive(_ active: Bool) {
+        isApplicationActive = active
+        guard active, didInstallAuthenticationHandler else { return }
+        if GKLocalPlayer.local.isAuthenticated {
+            markAuthenticated()
+        } else if authenticationRequest == nil {
+            authenticationState = .unavailable
+        }
+    }
+
+    func retryPendingAchievements() {
+        flushPendingAchievements()
+    }
+
+    private func startNetworkMonitoringIfNeeded() {
+        guard pathMonitor == nil else { return }
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self] path in
+            guard path.status == .satisfied else { return }
+            Task { @MainActor in
+                self?.flushPendingAchievements()
+            }
+        }
+        pathMonitor = monitor
+        monitor.start(queue: DispatchQueue(label: "descent-authorized.achievement-connectivity"))
     }
 
     private func handleAuthentication(
@@ -128,50 +165,45 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
         flushPendingAchievements()
     }
 
-    private func flushPendingAchievements() {
+    private var authenticatedPlayerID: String? {
         guard GKLocalPlayer.local.isAuthenticated,
-              GKLocalPlayer.local.scopedIDsArePersistent(),
-              !isReporting else {
-            return
-        }
+              GKLocalPlayer.local.scopedIDsArePersistent() else { return nil }
+        let id = GKLocalPlayer.local.gamePlayerID
+        return id.isEmpty ? nil : id
+    }
 
-        let playerID = GKLocalPlayer.local.gamePlayerID
-        let updates = ledger.updatesToReport(for: playerID)
-        guard !updates.isEmpty else { return }
-        let achievements = updates.map { update in
+    private func flushPendingAchievements() {
+        guard isApplicationActive,
+              let playerID = authenticatedPlayerID,
+              let batch = reportQueue.begin(for: playerID, ledger: ledger) else { return }
+        lastSyncError = nil
+        let achievements = batch.updates.map { update in
             let achievement = GKAchievement(identifier: update.id.rawValue)
             achievement.percentComplete = Double(update.percentComplete)
             achievement.showsCompletionBanner = update.percentComplete == 100
             return achievement
         }
 
-        isReporting = true
         GKAchievement.report(achievements) { [weak self] error in
             Task { @MainActor in
-                self?.finishReporting(
-                    updates: updates,
-                    playerID: playerID,
-                    error: error
-                )
+                self?.finishReporting(batch: batch, error: error)
             }
         }
     }
 
     private func finishReporting(
-        updates: [GameAchievementUpdate],
-        playerID: String,
+        batch: GameAchievementReportQueue.Batch,
         error: Error?
     ) {
-        isReporting = false
-        if let error {
-            lastSyncError = error.localizedDescription
-            return
-        }
-
-        ledger.acknowledge(updates, for: playerID)
+        guard let completion = reportQueue.finish(
+            batch,
+            succeeded: error == nil,
+            currentPlayerID: authenticatedPlayerID,
+            ledger: &ledger
+        ) else { return }
         persistLedger()
-        lastSyncError = nil
-        flushPendingAchievements()
+        lastSyncError = completion.shouldShowError ? error?.localizedDescription : nil
+        if completion.shouldRetry { flushPendingAchievements() }
     }
 
     private func persistLedger() {

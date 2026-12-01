@@ -1,0 +1,67 @@
+{
+  "checkpoint" : "recordsBattle",
+  "checkpointRewardChoices" : {
+
+  },
+  "completedLowerRewardSites" : [
+
+  ],
+  "completedTrainingSpells" : [
+    "afterglowErasure",
+    "riftSeverance"
+  ],
+  "currentFloor" : 9,
+  "currentScene" : "floor9RecordsPreparation",
+  "defeatedEnemies" : [
+
+  ],
+  "equippedSpells" : [
+    "afterglowErasure",
+    "riftSeverance"
+  ],
+  "furthestCheckpoint" : "recordsBattle",
+  "isDemoComplete" : false,
+  "learnedSpells" : [
+    "afterglowErasure",
+    "riftSeverance"
+  ],
+  "loadoutTutorials" : [
+
+  ],
+  "lowerRewardChoices" : {
+
+  },
+  "lowerRewardOffers" : {
+
+  },
+  "playerHP" : 83,
+  "protectedAttack" : "afterglowErasure",
+  "readRecordIDs" : [
+    "9-entrance-01",
+    "floor9.entrance.erased-monitor"
+  ],
+  "saveVersion" : 7,
+  "selectedRewardIDs" : [
+
+  ],
+  "spellMastery" : [
+
+  ],
+  "tutorialProgress" : {
+    "completedSequences" : [
+
+    ],
+    "completedSteps" : [
+
+    ],
+    "failureCounts" : [
+
+    ],
+    "skippedSequences" : [
+
+    ]
+  },
+  "tutorials" : [
+
+  ]
+}

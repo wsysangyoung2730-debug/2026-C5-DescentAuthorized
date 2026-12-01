@@ -1,0 +1,274 @@
+{
+  "checkpoint" : "floor1BossEncounter",
+  "checkpointRewardChoices" : {
+    "5" : "floor5-severance",
+    "6" : "floor6-delay",
+    "7" : "floor7-axis",
+    "8" : "floor8-purification",
+    "9" : "floor9-barrier"
+  },
+  "completedLowerRewardSites" : [
+    "floor4Record",
+    "floor4Boss",
+    "floor3Record",
+    "floor3Boss",
+    "floor2Boss"
+  ],
+  "completedTrainingSpells" : [
+    "barrierPiercing",
+    "afterglowErasure",
+    "outputReduction",
+    "bloodSealPiercing",
+    "executionNullification",
+    "directHitProhibition",
+    "mimicProhibition",
+    "limitBarrier",
+    "axisSeverance",
+    "riftSeverance",
+    "basicBarrier",
+    "executionDelay",
+    "purificationGlyph",
+    "memorySeverance",
+    "sealRelease"
+  ],
+  "currentFloor" : 7,
+  "currentScene" : "demoComplete",
+  "defeatedEnemies" : [
+    "identityComparisonResidual",
+    "signatureMimicResidual",
+    "memoryOmissionResidual",
+    "overloadResidual",
+    "observationAdministrator",
+    "responsibilityAuditAdministrator",
+    "quarantineEnforcerResidual",
+    "consentCustodianResidual",
+    "memoryOriginalAdministrator",
+    "recordsAdministrator",
+    "causalityVerificationAdministrator",
+    "coordinateDriftResidual",
+    "delayedConsequenceResidual",
+    "voluntaryQuarantineAdministrator",
+    "exitReviewResidual",
+    "observationResidual",
+    "rejectionExecutionResidual",
+    "sealMaintenanceAdministrator",
+    "coordinateCorrectionAdministrator",
+    "backflowBlockerResidual"
+  ],
+  "equippedSpells" : [
+    "afterglowErasure",
+    "riftSeverance",
+    "barrierPiercing",
+    "basicBarrier",
+    "sealRelease",
+    "purificationGlyph"
+  ],
+  "expansion" : {
+    "descentStage" : 0,
+    "floorNumber" : 1,
+    "residualIndex" : 1,
+    "stage" : "bossPreparation"
+  },
+  "furthestCheckpoint" : "floor1BossEncounter",
+  "isDemoComplete" : true,
+  "learnedSpells" : [
+    "executionNullification",
+    "axisSeverance",
+    "limitBarrier",
+    "directHitProhibition",
+    "executionDelay",
+    "bloodSealPiercing",
+    "barrierPiercing",
+    "afterglowErasure",
+    "basicBarrier",
+    "mimicProhibition",
+    "riftSeverance",
+    "memorySeverance",
+    "outputReduction",
+    "sealRelease",
+    "purificationGlyph"
+  ],
+  "loadoutTutorials" : [
+
+  ],
+  "lowerRewardChoices" : {
+    "floor2Boss" : "floor2Boss-mimicProhibition",
+    "floor3Boss" : "floor3Boss-directHitProhibition",
+    "floor3Record" : "floor3Record-executionNullification",
+    "floor4Boss" : "floor4Boss-limitBarrier",
+    "floor4Record" : "floor4Record-bloodSealPiercing"
+  },
+  "lowerRewardOffers" : {
+    "floor2Boss" : [
+      {
+        "category" : "debuff",
+        "id" : "floor2Boss-mimicProhibition",
+        "obscuredName" : "모사 금지",
+        "resolvedSpell" : "mimicProhibition",
+        "tier" : "forbidden"
+      },
+      {
+        "category" : "attack",
+        "id" : "floor2Boss-responsibilitySeverance",
+        "obscuredName" : "책임 절단",
+        "resolvedSpell" : "responsibilitySeverance",
+        "tier" : "sealed"
+      },
+      {
+        "category" : "dispel",
+        "id" : "floor2Boss-consequenceErasure",
+        "obscuredName" : "결과 말소",
+        "resolvedSpell" : "consequenceErasure",
+        "tier" : "sealed"
+      }
+    ],
+    "floor3Boss" : [
+      {
+        "category" : "debuff",
+        "id" : "floor3Boss-directHitProhibition",
+        "obscuredName" : "직격 금지",
+        "resolvedSpell" : "directHitProhibition",
+        "tier" : "forbidden"
+      },
+      {
+        "category" : "defense",
+        "id" : "floor3Boss-handoffBarrier",
+        "obscuredName" : "인계 방벽",
+        "resolvedSpell" : "handoffBarrier",
+        "tier" : "sealed"
+      },
+      {
+        "category" : "attack",
+        "id" : "floor3Boss-chainInscription",
+        "obscuredName" : "연쇄 각인",
+        "resolvedSpell" : "chainInscription",
+        "tier" : "worn"
+      }
+    ],
+    "floor3Record" : [
+      {
+        "category" : "dispel",
+        "id" : "floor3Record-executionNullification",
+        "obscuredName" : "집행 무효",
+        "resolvedSpell" : "executionNullification",
+        "tier" : "forbidden"
+      },
+      {
+        "category" : "attack",
+        "id" : "floor3Record-pressureRelease",
+        "obscuredName" : "축압 방출",
+        "resolvedSpell" : "pressureRelease",
+        "tier" : "sealed"
+      },
+      {
+        "category" : "defense",
+        "id" : "floor3Record-condensedBarrier",
+        "obscuredName" : "응축 방벽",
+        "resolvedSpell" : "condensedBarrier",
+        "tier" : "engraved"
+      }
+    ],
+    "floor4Boss" : [
+      {
+        "category" : "defense",
+        "id" : "floor4Boss-limitBarrier",
+        "obscuredName" : "한계 방벽",
+        "resolvedSpell" : "limitBarrier",
+        "tier" : "forbidden"
+      },
+      {
+        "category" : "defense",
+        "id" : "floor4Boss-isolationBarrier",
+        "obscuredName" : "격리 방벽",
+        "resolvedSpell" : "isolationBarrier",
+        "tier" : "sealed"
+      },
+      {
+        "category" : "dispel",
+        "id" : "floor4Boss-consequenceErasure",
+        "obscuredName" : "결과 말소",
+        "resolvedSpell" : "consequenceErasure",
+        "tier" : "sealed"
+      }
+    ],
+    "floor4Record" : [
+      {
+        "category" : "attack",
+        "id" : "floor4Record-bloodSealPiercing",
+        "obscuredName" : "혈인 관통",
+        "resolvedSpell" : "bloodSealPiercing",
+        "tier" : "forbidden"
+      },
+      {
+        "category" : "attack",
+        "id" : "floor4Record-responsibilitySeverance",
+        "obscuredName" : "책임 절단",
+        "resolvedSpell" : "responsibilitySeverance",
+        "tier" : "sealed"
+      },
+      {
+        "category" : "defense",
+        "id" : "floor4Record-condensedBarrier",
+        "obscuredName" : "응축 방벽",
+        "resolvedSpell" : "condensedBarrier",
+        "tier" : "engraved"
+      }
+    ]
+  },
+  "playerHP" : 100,
+  "protectedAttack" : "afterglowErasure",
+  "protectedDefense" : "basicBarrier",
+  "readRecordIDs" : [
+    "floor8.entrance.floor-anchor",
+    "floor1.residue.record-1",
+    "floor7.residue.calibration-log",
+    "floor4.residue.record-1",
+    "floor3.residue.record-1",
+    "floor2.residue.record-1",
+    "floor2.residue.record-0",
+    "floor6.residue.delayed-evidence",
+    "floor4.residue.record-0",
+    "9-entrance-01",
+    "floor9.entrance.erased-monitor",
+    "floor5.residue.missing-voice",
+    "floor5.residue.blank-name-tags",
+    "floor6.residue.result-reel",
+    "floor8.entrance.warning-tags",
+    "floor7.residue.fractured-map",
+    "floor3.residue.record-0",
+    "floor1.residue.record-0"
+  ],
+  "saveVersion" : 7,
+  "selectedRewardIDs" : [
+    "floor9-barrier",
+    "floor8-purification",
+    "floor7-axis",
+    "floor6-delay",
+    "floor5-severance",
+    "floor4Record-bloodSealPiercing",
+    "floor4Boss-limitBarrier",
+    "floor3Record-executionNullification",
+    "floor3Boss-directHitProhibition",
+    "floor2Boss-mimicProhibition"
+  ],
+  "spellMastery" : [
+
+  ],
+  "tutorialProgress" : {
+    "completedSequences" : [
+
+    ],
+    "completedSteps" : [
+
+    ],
+    "failureCounts" : [
+
+    ],
+    "skippedSequences" : [
+
+    ]
+  },
+  "tutorials" : [
+
+  ]
+}

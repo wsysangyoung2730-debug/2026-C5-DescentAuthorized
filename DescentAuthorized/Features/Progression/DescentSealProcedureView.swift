@@ -130,6 +130,9 @@ struct DescentSealProcedureConfiguration {
 
 struct DescentDoorSceneView: View {
     @Environment(\.isGlyphInputSuspended) private var isSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
+    @Environment(\.isGamePresentationSuspended) private var isPresentationSuspended
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
@@ -144,6 +147,8 @@ struct DescentDoorSceneView: View {
     @State private var isCompletingDescent = false
     @State private var hasPendingDescent = false
     @State private var transitionError: String?
+    @State private var hasInitializedPresentation = false
+    @State private var isPresentationClockSuspended = true
 
     var body: some View {
         ZStack {
@@ -182,6 +187,7 @@ struct DescentDoorSceneView: View {
             value: isSealInterfaceVisible
         )
         .onAppear {
+            isPresentationClockSuspended = isPresentationSuspended || scenePhase != .active
             // Suspension may lift before a dismissed settings cover sends
             // onAppear; do not reset a handoff that already resumed.
             guard !isCompletingDescent else { return }
@@ -192,6 +198,10 @@ struct DescentDoorSceneView: View {
                 completeDescent()
                 return
             }
+            // Settings retain this view and its validation/retry task. Resetting
+            // the scene here would interrupt the preserved failure camera.
+            guard !hasInitializedPresentation else { return }
+            hasInitializedPresentation = true
             transitionTask?.cancel()
             transitionTask = nil
             isSealInterfaceVisible = true
@@ -210,6 +220,9 @@ struct DescentDoorSceneView: View {
         .onChange(of: appSettings.reducedMotion) { _, reducedMotion in
             sceneController.setDescentPresentation(descentState, reducedMotion: reducedMotion)
         }
+        .onChange(of: isPresentationSuspended || scenePhase != .active, initial: true) { _, suspended in
+            isPresentationClockSuspended = suspended
+        }
         .onChange(of: isSuspended) { _, suspended in
             if suspended, isCompletingDescent {
                 suspendDescentHandoff()
@@ -218,6 +231,8 @@ struct DescentDoorSceneView: View {
             }
         }
         .onDisappear {
+            isPresentationClockSuspended = true
+            guard !isSystemOverlayPresented else { return }
             if isCompletingDescent {
                 hasPendingDescent = true
                 isCompletingDescent = false
@@ -308,12 +323,12 @@ struct DescentDoorSceneView: View {
 
     private func waitForRetryStep(milliseconds: Int) async -> Bool {
         let duration = appSettings.reducedMotion ? min(milliseconds, 80) : milliseconds
-        do {
-            try await Task.sleep(for: .milliseconds(duration))
-            return !Task.isCancelled
-        } catch {
-            return false
-        }
+        return await waitForDescentPresentation(
+            milliseconds: duration,
+            // Read the live State location, not Environment values captured
+            // with the View value when this asynchronous retry began.
+            isSuspended: { isPresentationClockSuspended }
+        )
     }
 
     private func completeDescent() {
@@ -380,8 +395,42 @@ enum DescentSealValidationFeedback {
     case stageCompleted(final: Bool)
 }
 
+private struct DescentSealLayoutMetrics {
+    let horizontalPadding: CGFloat
+    let columnSpacing: CGFloat
+    let sideWidth: CGFloat
+    let inputWidth: CGFloat
+    let contentHeight: CGFloat
+    let recordHeight: CGFloat
+    let informationHeight: CGFloat
+    let inputSpacing: CGFloat
+    let inputPadSize: CGSize
+
+    init(size: CGSize, showsStageProgress: Bool) {
+        horizontalPadding = min(42, max(20, size.width * 0.025))
+        columnSpacing = min(24, max(12, size.width * 0.015))
+        let columnWidth = max(1, size.width - horizontalPadding * 2 - columnSpacing * 2)
+        sideWidth = min(350, columnWidth * 0.29)
+        inputWidth = min(590, columnWidth - sideWidth * 2)
+        // Leave the existing top-bar clearance intact. Size the input canvas
+        // from the remaining height instead of letting its aspect ratio overflow.
+        contentHeight = max(1, size.height - 62 - 14 - 28)
+        recordHeight = min(contentHeight, max(440, sideWidth * 1448 / 1086))
+        informationHeight = min(contentHeight, max(420, sideWidth * 1402 / 1122))
+        inputSpacing = contentHeight < 560 ? 8 : 10
+        let controlsHeight: CGFloat = 78 + 52
+            + inputSpacing * (showsStageProgress ? 3 : 2)
+            + (showsStageProgress ? 4 : 0)
+        let padHeight = max(1, min(inputWidth / 0.78, contentHeight - controlsHeight))
+        inputPadSize = CGSize(width: padHeight * 0.78, height: padHeight)
+    }
+}
+
 struct DescentSealProcedureView: View {
     @Environment(\.isGlyphInputSuspended) private var isSuspended
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
+    @Environment(\.isGamePresentationSuspended) private var isPresentationSuspended
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var gameSession: GameSessionStore
 
     let configuration: DescentSealProcedureConfiguration
@@ -403,6 +452,8 @@ struct DescentSealProcedureView: View {
     @State private var isRetrying = false
     @State private var validationTask: Task<Void, Never>?
     @State private var coachStep: TutorialCoachStep?
+    @State private var hasInitializedPresentation = false
+    @State private var isPresentationClockSuspended = true
 
     init(
         configuration: DescentSealProcedureConfiguration,
@@ -434,22 +485,28 @@ struct DescentSealProcedureView: View {
         ZStack {
             if !isSealInterfaceSuppressed {
                 GeometryReader { proxy in
-                    let sideWidth = min(max(proxy.size.width * 0.235, 250), 350)
-                    let centerWidth = min(max(proxy.size.width * 0.38, 430), 590)
+                    let metrics = DescentSealLayoutMetrics(
+                        size: proxy.size,
+                        showsStageProgress: configuration.stages.count > 1
+                    )
 
                     VStack(spacing: 14) {
                         Color.clear
                             .frame(height: 62)
                             .accessibilityHidden(true)
 
-                        HStack(alignment: .center, spacing: max(18, proxy.size.width * 0.02)) {
-                            recordPanel.frame(width: sideWidth)
-                            inputPanel.frame(width: centerWidth)
-                            informationPanel.frame(width: sideWidth)
+                        HStack(alignment: .center, spacing: metrics.columnSpacing) {
+                            recordPanel
+                                .frame(width: metrics.sideWidth, height: metrics.recordHeight)
+                            inputPanel(metrics: metrics)
+                                .frame(width: metrics.inputWidth)
+                            informationPanel
+                                .frame(width: metrics.sideWidth, height: metrics.informationHeight)
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: metrics.contentHeight)
                     }
-                    .padding(.horizontal, max(20, proxy.size.width * 0.035))
+                    .padding(.horizontal, metrics.horizontalPadding)
                     .padding(.vertical, 14)
                 }
                 .transition(.opacity)
@@ -470,11 +527,19 @@ struct DescentSealProcedureView: View {
             onNext: advanceCoach,
             onSkip: skipCoach
         )
+        .onAppear {
+            isPresentationClockSuspended = isPresentationSuspended || scenePhase != .active
+        }
+        .onChange(of: isPresentationSuspended || scenePhase != .active, initial: true) { _, suspended in
+            isPresentationClockSuspended = suspended
+        }
         .task {
             // Restore approval after the parent's scene reset, regardless of
             // SwiftUI's parent/child onAppear ordering.
             await Task.yield()
             guard !Task.isCancelled else { return }
+            guard !hasInitializedPresentation else { return }
+            hasInitializedPresentation = true
             if completedStageCount == configuration.stages.count {
                 phase = .approved
                 onStateChanged(.approved)
@@ -485,6 +550,11 @@ struct DescentSealProcedureView: View {
             }
         }
         .onDisappear {
+            isPresentationClockSuspended = true
+            // Full-screen settings can disappear this retained view. Keep the
+            // same operation alive so a failed attempt is neither lost nor
+            // charged again, and a retry always reaches its enabled state.
+            guard !isSystemOverlayPresented else { return }
             validationTask?.cancel()
             validationTask = nil
         }
@@ -506,15 +576,17 @@ struct DescentSealProcedureView: View {
         ZStack {
             Image("RecordParchment")
                 .resizable()
-                .scaledToFit()
 
             GeometryReader { proxy in
                 ZStack(alignment: .bottomLeading) {
                     VStack(spacing: 7) {
                         Text("해제 기록")
                             .font(.system(size: 23, weight: .semibold, design: .serif))
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(configuration.recordSubtitle)
                             .font(.caption.weight(.medium))
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         if completedStageCount > 0, configuration.stages.count > 1 {
                             Label(
@@ -545,7 +617,6 @@ struct DescentSealProcedureView: View {
                 .foregroundStyle(DescentSealPalette.ink)
             }
         }
-        .aspectRatio(CGFloat(1086) / 1448, contentMode: .fit)
         .animation(.easeInOut(duration: 0.28), value: completedStageCount)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(configuration.accessibilityLabel)
@@ -560,6 +631,7 @@ struct DescentSealProcedureView: View {
                 Text(stageConfiguration.recordTitle)
             }
             .font(.caption2.weight(.semibold))
+            .fixedSize(horizontal: false, vertical: true)
 
             SealPatternDiagram(
                 layout: configuration.layout,
@@ -570,12 +642,12 @@ struct DescentSealProcedureView: View {
                 highlightsStartNode: true,
                 contentInsets: EdgeInsets(top: 22, leading: 4, bottom: 18, trailing: 4)
             )
-            .frame(height: configuration.stages.count == 1 ? 250 : 190)
+            .frame(maxHeight: .infinity)
         }
     }
 
-    private var inputPanel: some View {
-        VStack(spacing: 10) {
+    private func inputPanel(metrics: DescentSealLayoutMetrics) -> some View {
+        VStack(spacing: metrics.inputSpacing) {
             VStack(spacing: 3) {
                 Text("봉인 문양 입력")
                     .font(.system(size: 28, weight: .semibold, design: .serif))
@@ -583,7 +655,10 @@ struct DescentSealProcedureView: View {
                 Text("\(currentStage.inputTitle) · 핵심점을 순서대로 연결하십시오.")
                     .font(.subheadline)
                     .foregroundStyle(DescentSealPalette.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(height: 78)
 
             GeometryReader { padProxy in
                 SealPatternDiagram(
@@ -603,7 +678,7 @@ struct DescentSealProcedureView: View {
                         .stroke(DescentSealPalette.gold.opacity(0.5), lineWidth: 1)
                 }
             }
-            .aspectRatio(0.78, contentMode: .fit)
+            .frame(width: metrics.inputPadSize.width, height: metrics.inputPadSize.height)
             .accessibilityLabel("하강문 봉인 문양 입력판")
             .tutorialTarget("descent.input")
 
@@ -627,6 +702,7 @@ struct DescentSealProcedureView: View {
                         .frame(height: 52)
                 }
                 .buttonStyle(DescentSealResetButtonStyle())
+                .frame(width: min(270, metrics.inputWidth), height: 52)
             } else {
                 Button(action: resetInput) {
                     Label(
@@ -641,6 +717,7 @@ struct DescentSealProcedureView: View {
                     .frame(height: 52)
                 }
                 .buttonStyle(DescentSealResetButtonStyle())
+                .frame(width: min(270, metrics.inputWidth), height: 52)
                 .disabled(!canResetInput)
                 .opacity(canResetInput ? 1 : 0.58)
                 .tutorialTarget("descent.reset")
@@ -652,16 +729,18 @@ struct DescentSealProcedureView: View {
         ZStack {
             Image("Floor10DescentInfoPanel")
                 .resizable()
-                .scaledToFit()
 
             GeometryReader { proxy in
                 VStack(spacing: 0) {
                     Text("하강 정보")
                         .font(.system(size: 23, weight: .semibold, design: .serif))
                         .foregroundStyle(DescentSealPalette.cyan)
-                        .padding(.bottom, 18)
+                        .padding(.bottom, 8)
 
-                    informationRow(icon: "location.north.line", title: "목적지", value: configuration.destination)
+                    informationRow(
+                        icon: "location.north.line", title: "목적지",
+                        value: configuration.destination, stacksValue: true
+                    )
                     divider
                     if configuration.stages.count > 1 {
                         informationRow(
@@ -682,11 +761,11 @@ struct DescentSealProcedureView: View {
                         value: configuration.maximumAttempts == nil ? "제한 없음" : "\(remainingAttempts)"
                     )
 
-                    Spacer(minLength: 12)
+                    Spacer(minLength: 8)
 
-                    VStack(spacing: 8) {
+                    HStack(spacing: 8) {
                         Image(systemName: phase.statusIcon)
-                            .font(.system(size: 38, weight: .light))
+                            .font(.system(size: 26, weight: .light))
                         Text(statusTitle)
                             .font(.system(size: 20, weight: .medium, design: .serif))
                     }
@@ -697,7 +776,6 @@ struct DescentSealProcedureView: View {
                 .padding(.horizontal, proxy.size.width * 0.13)
             }
         }
-        .aspectRatio(CGFloat(1122) / 1402, contentMode: .fit)
         .tutorialTarget("descent.information")
     }
 
@@ -705,7 +783,7 @@ struct DescentSealProcedureView: View {
         Rectangle()
             .fill(DescentSealPalette.cyan.opacity(0.18))
             .frame(height: 1)
-            .padding(.vertical, 10)
+            .padding(.vertical, 4)
     }
 
     private var canResetInput: Bool {
@@ -741,18 +819,30 @@ struct DescentSealProcedureView: View {
         return Color.white.opacity(0.24)
     }
 
-    private func informationRow(icon: String, title: String, value: String) -> some View {
-        HStack(spacing: 9) {
-            Image(systemName: icon)
-                .frame(width: 22)
-                .foregroundStyle(DescentSealPalette.cyan.opacity(0.75))
-            Text(title).foregroundStyle(DescentSealPalette.secondary)
-            Spacer(minLength: 8)
-            Text(value)
-                .foregroundStyle(.white.opacity(0.88))
-                .multilineTextAlignment(.trailing)
+    private func informationRow(
+        icon: String, title: String, value: String, stacksValue: Bool = false
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 9) {
+                Image(systemName: icon)
+                    .frame(width: 22)
+                    .foregroundStyle(DescentSealPalette.cyan.opacity(0.75))
+                Text(title).foregroundStyle(DescentSealPalette.secondary)
+                Spacer(minLength: 8)
+                if !stacksValue {
+                    Text(value)
+                        .foregroundStyle(.white.opacity(0.88))
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+            if stacksValue {
+                Text(value)
+                    .foregroundStyle(.white.opacity(0.88))
+                    .padding(.leading, 31)
+            }
         }
         .font(.caption.weight(.medium))
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func inputGesture(in size: CGSize) -> some Gesture {
@@ -826,13 +916,14 @@ struct DescentSealProcedureView: View {
     }
 
     private func retrySeal() {
-        guard !isRetrying else { return }
+        guard !isSuspended, !isRetrying else { return }
         validationTask?.cancel()
         isRetrying = true
         withAnimation(.easeOut(duration: 0.16)) {
             isGameOver = false
         }
         validationTask = Task { @MainActor in
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             selectedNodes.removeAll()
             dragLocation = nil
             remainingAttempts = configuration.maximumAttempts ?? 0
@@ -841,7 +932,7 @@ struct DescentSealProcedureView: View {
             onStateChanged(.ready)
 
             await onRetry()
-            guard !Task.isCancelled else { return }
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             isRetrying = false
             validationTask = nil
         }
@@ -850,8 +941,9 @@ struct DescentSealProcedureView: View {
     private func presentRejectedInput(exhausted: Bool) {
         validationTask?.cancel()
         validationTask = Task { @MainActor in
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             await onRejected()
-            guard !Task.isCancelled else { return }
+            guard await waitForFailureStep(milliseconds: 0) else { return }
             if configuration.maximumAttempts == nil {
                 guard await waitForFailureStep(milliseconds: 260) else { return }
             }
@@ -861,7 +953,7 @@ struct DescentSealProcedureView: View {
                 }
                 guard await waitForFailureStep(milliseconds: 300) else { return }
                 await onCollapse()
-                guard !Task.isCancelled else { return }
+                guard await waitForFailureStep(milliseconds: 0) else { return }
                 withAnimation(.easeIn(duration: 0.2)) {
                     isGameOver = true
                 }
@@ -876,12 +968,10 @@ struct DescentSealProcedureView: View {
     }
 
     private func waitForFailureStep(milliseconds: Int) async -> Bool {
-        do {
-            try await Task.sleep(for: .milliseconds(milliseconds))
-            return !Task.isCancelled
-        } catch {
-            return false
-        }
+        await waitForDescentPresentation(
+            milliseconds: milliseconds,
+            isSuspended: { isPresentationClockSuspended }
+        )
     }
 
     private func resumeCoachIfNeeded() {

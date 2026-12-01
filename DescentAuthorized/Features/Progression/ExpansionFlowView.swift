@@ -5,6 +5,7 @@ struct ExpansionFlowView: View {
     @EnvironmentObject private var gameSession: GameSessionStore
     @EnvironmentObject private var appSettings: AppSettings
     @Environment(\.isGlyphInputSuspended) private var inheritedInputSuspension
+    @Environment(\.isGameSystemOverlayPresented) private var isSystemOverlayPresented
     @ObservedObject var sceneController: RealitySceneController
     @Binding var retryLoadingPresentation: SceneRetryLoadingPresentation?
     let onExit: () -> Void
@@ -13,6 +14,7 @@ struct ExpansionFlowView: View {
     @Binding var learningInputActive: Bool
     @State private var practiceSpell: SpellID?
     @State private var showsPractice = false
+    @State private var initializedSceneIdentity: String?
 
     var body: some View {
         if let current = gameSession.progress.expansion {
@@ -30,7 +32,10 @@ struct ExpansionFlowView: View {
                     .environment(\.isGlyphInputSuspended, inheritedInputSuspension || combatGuide != nil)
                 if let guide = combatGuide { ExpansionCombatGuideView(guide: guide) }
             }
-            .task(id: current.stage) {
+            .task(id: sceneIdentity(current)) {
+                let identity = sceneIdentity(current)
+                guard initializedSceneIdentity != identity else { return }
+                initializedSceneIdentity = identity
                 synchronizeScene(current)
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--expansion-exploration-diagnostics"),
@@ -48,12 +53,20 @@ struct ExpansionFlowView: View {
             .onChange(of: combatGuide != nil) { _, showing in
                 sceneController.setActorMotionSuspended(showing || inheritedInputSuspension)
             }
-            .onDisappear { sceneController.setActorMotionSuspended(false) }
+            .onDisappear {
+                guard !isSystemOverlayPresented else { return }
+                initializedSceneIdentity = nil
+                sceneController.setActorMotionSuspended(false)
+            }
             .sheet(isPresented: $showsPractice) {
                 if let practiceSpell { SpellPracticeSheet(spell: SpellCatalog.spell(practiceSpell)) }
             }
             }
         }
+    }
+
+    private func sceneIdentity(_ current: ExpansionProgress) -> String {
+        "\(current.floorNumber)-\(current.residualIndex)-\(current.stage.rawValue)"
     }
 
     private func synchronizeScene(_ current: ExpansionProgress) {
@@ -173,8 +186,8 @@ struct ExpansionFlowView: View {
                 presentation: GateSealGlyphPresentation(),
                 sceneController: sceneController, floorNumber: current.floorNumber, destinationTitle: "관리자 구역으로"
             ) { submission in
-                guard submission.evaluation.succeeded else { return }
-                gameSession.send(.releaseExpansionSeal(submission.evaluation.grade))
+                guard submission.evaluation.succeeded else { return false }
+                return gameSession.sendChecked(.releaseExpansionSeal(submission.evaluation.grade))
             }
         case .reward:
             RewardSelectionView(floorNumber: current.floorNumber, sceneController: sceneController,
@@ -187,7 +200,7 @@ struct ExpansionFlowView: View {
                 sourceCode: "제6층 · 출력 저하 기록",
                 discoveryText: "적의 다음 타격을 약화시키는 디버프 주문입니다. 문양을 익힌 뒤 출전 가방에서 사용 여부를 선택하세요.",
                 presentation: .standard, tutorialSequence: nil, failureMechanic: nil) { grade in
-                    gameSession.send(.learnExpansionDebuff(grade))
+                    gameSession.sendChecked(.learnExpansionDebuff(grade))
                 }
         case .complete:
             VStack(spacing: 20) {

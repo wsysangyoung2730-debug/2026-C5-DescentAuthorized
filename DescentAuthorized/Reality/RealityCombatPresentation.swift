@@ -207,6 +207,7 @@ final class RealityCombatVFXRenderer {
     private weak var enemyAnchor: Entity?
     private weak var enemyActor: Entity?
     private var intentEffectsSuspended = false
+    private var effectsClock = CombatPresentationClock()
     private var intentReducedMotion = false
     private var currentIntentEntity: Entity?
     private var currentIntentCue: RealityEnemyIntentCue?
@@ -370,6 +371,7 @@ final class RealityCombatVFXRenderer {
         onProjectileLaunch = nil
         onProjectileImpact = nil
         intentEffectsSuspended = false
+        effectsClock = CombatPresentationClock()
         loadCancellables.forEach { $0.cancel() }
         loadCancellables.removeAll()
         currentIntentEntity?.removeFromParent()
@@ -764,14 +766,14 @@ final class RealityCombatVFXRenderer {
 
     private func animateEffect(duration: TimeInterval, update: (Float) -> Void) async throws {
         var elapsed = 0.0
-        var previous = ProcessInfo.processInfo.systemUptime
+        var previous = effectsClock.time(at: ProcessInfo.processInfo.systemUptime)
         update(0)
         while elapsed < duration {
             try await Task.sleep(for: .milliseconds(16))
-            let now = ProcessInfo.processInfo.systemUptime
+            let now = effectsClock.time(at: ProcessInfo.processInfo.systemUptime)
+            guard !intentEffectsSuspended else { continue }
             let delta = max(0, now - previous)
             previous = now
-            guard !intentEffectsSuspended else { continue }
             elapsed += delta
             update(Float(min(1, elapsed / duration)))
         }
@@ -948,6 +950,7 @@ final class RealityActorMotionPlayer {
     var isDefeated: Bool { terminal }
     private var reduced = false
     private var suspended = false
+    private var motionClock = CombatPresentationClock()
     private var currentMotion = "idle"
     private var elapsed = 0.0
     private var fragments: [(entity: Entity, closed: Transform, position: SIMD3<Float>)] = []
@@ -1012,6 +1015,7 @@ final class RealityActorMotionPlayer {
 
     func setSuspended(_ value: Bool) {
         guard suspended != value else { return }
+        motionClock.setSuspended(value, at: ProcessInfo.processInfo.systemUptime)
         suspended = value
         if value { jointPlayback?.pause() }
         else if !reduced, currentMotion == "idle" || currentMotion == "idleVariant" { jointPlayback?.resume() }
@@ -1069,14 +1073,15 @@ final class RealityActorMotionPlayer {
         }
         let token = generation
         motionTask = Task { @MainActor [weak self] in
-            var previous = ProcessInfo.processInfo.systemUptime
+            guard let initialTime = self?.motionClock.time(at: ProcessInfo.processInfo.systemUptime) else { return }
+            var previous = initialTime
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
-                let now = ProcessInfo.processInfo.systemUptime
+                guard let self, self.generation == token, let root = self.visualRoot else { return }
+                let now = self.motionClock.time(at: ProcessInfo.processInfo.systemUptime)
+                if self.suspended { continue }
                 let delta = max(now - previous, 0)
                 previous = now
-                guard let self, self.generation == token, let root = self.visualRoot else { return }
-                if self.suspended { continue }
                 self.elapsed += delta
                 let duration = self.duration(for: name)
                 if name == "death" {
@@ -1185,6 +1190,7 @@ final class RealityActorMotionPlayer {
         visualRoot = nil
         footPivot = .zero
         terminal = false; reduced = false; suspended = false
+        motionClock = CombatPresentationClock()
         currentMotion = "idle"; elapsed = 0
     }
 
@@ -1309,16 +1315,15 @@ extension RealityCombatVFXRenderer {
             var elapsed = 0.0
             var releasedFrom: SIMD3<Float>?
             var releasedToward = end
-            let clock = ContinuousClock()
-            var previous = clock.now
+            var previous = self.effectsClock.time(at: ProcessInfo.processInfo.systemUptime)
             while elapsed < impact {
                 do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
                 guard generation == self.hitGeneration else { return }
-                let now = clock.now
-                let delta = previous.duration(to: now).components
-                previous = now
+                let now = self.effectsClock.time(at: ProcessInfo.processInfo.systemUptime)
                 guard !self.intentEffectsSuspended else { continue }
-                elapsed += Double(delta.seconds) + Double(delta.attoseconds) / 1e18
+                let delta = max(0, now - previous)
+                previous = now
+                elapsed += delta
                 self.enemyAttackElapsed = elapsed
                 if elapsed < launch {
                     strike.position = self.attackOrigin(relativeTo: root, fallback: start)
@@ -1370,6 +1375,7 @@ extension RealityCombatVFXRenderer {
 // Shared by all intent types; positions/directions are in the room's Z-up space.
 extension RealityCombatVFXRenderer {
     func setIntentEffectsSuspended(_ suspended: Bool) {
+        effectsClock.setSuspended(suspended, at: ProcessInfo.processInfo.systemUptime)
         intentEffectsSuspended = suspended
         for playback in hitAnimationControllers.values.flatMap({ $0 }) {
             if suspended { playback.pause() } else { playback.resume() }

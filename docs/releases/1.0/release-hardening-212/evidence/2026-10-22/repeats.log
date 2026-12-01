@@ -1,0 +1,31 @@
+Run 2 of 5 — source: /tmp/c5-release-20261022-lifecycle-repeat.log
+SHA-256: c268dd70dc9945b69654ceeef1d5e6833bbc5b993fe924559216dcad6cbd20f7
+PASS attack pause preserves HP, phase, events and snapshot; resume completes once
+PASS initially suspended attack and repeated pause preserve remaining presentation
+PASS actual exit cancels pending work; subsequent encounter advances normally
+PASS paused boss defeat preserves death wait and delays narrative transition
+4 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.
+
+Run 3 of 5 — source: /tmp/c5-release-20261022-lifecycle-repeat-1.log
+SHA-256: c268dd70dc9945b69654ceeef1d5e6833bbc5b993fe924559216dcad6cbd20f7
+PASS attack pause preserves HP, phase, events and snapshot; resume completes once
+PASS initially suspended attack and repeated pause preserve remaining presentation
+PASS actual exit cancels pending work; subsequent encounter advances normally
+PASS paused boss defeat preserves death wait and delays narrative transition
+4 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.
+
+Run 4 of 5 — source: /tmp/c5-release-20261022-lifecycle-repeat-2.log
+SHA-256: c268dd70dc9945b69654ceeef1d5e6833bbc5b993fe924559216dcad6cbd20f7
+PASS attack pause preserves HP, phase, events and snapshot; resume completes once
+PASS initially suspended attack and repeated pause preserve remaining presentation
+PASS actual exit cancels pending work; subsequent encounter advances normally
+PASS paused boss defeat preserves death wait and delays narrative transition
+4 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.
+
+Run 5 of 5 — source: /tmp/c5-release-20261022-lifecycle-repeat-3.log
+SHA-256: c268dd70dc9945b69654ceeef1d5e6833bbc5b993fe924559216dcad6cbd20f7
+PASS attack pause preserves HP, phase, events and snapshot; resume completes once
+PASS initially suspended attack and repeated pause preserve remaining presentation
+PASS actual exit cancels pending work; subsequent encounter advances normally
+PASS paused boss defeat preserves death wait and delays narrative transition
+4 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.

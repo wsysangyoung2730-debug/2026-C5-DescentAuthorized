@@ -1,0 +1,58 @@
+warning: /Users/sangyoung/Library/org.swift.swiftpm/configuration is not accessible or not writable, disabling user-level cache features.
+warning: /Users/sangyoung/Library/org.swift.swiftpm/security is not accessible or not writable, disabling user-level cache features.
+warning: /Users/sangyoung/Library/Caches/org.swift.swiftpm is not accessible or not writable, disabling user-level cache features.
+warning: 'c5-final-assets': failed storing manifest for 'c5-final-assets' in cache: attempt to write a readonly database
+Building for debugging...
+[Pre-planning 1 / 124]
+[Planning deferred tasks]
+[8 / 33]
+[9 / 34] DescentAuthorizedCore
+[18 / 82]
+[19 / 82]
+[21 / 82]
+[28 / 82]
+[29 / 82]
+[31 / 82]
+[35 / 82]
+[37 / 82]
+[40 / 82]
+[43 / 82]
+[44 / 82]
+[45 / 82]
+[46 / 82]
+[57 / 82] DescentAuthorizedCore
+[62 / 79] DescentAuthorizedCore
+[68 / 79] DescentAuthorizedCoreTests-product
+[79 / 122]
+[84 / 122]
+[88 / 122]
+[90 / 122]
+[92 / 122]
+[95 / 122]
+[96 / 122]
+[97 / 122]
+[98 / 122]
+[99 / 122]
+[100 / 122]
+[111 / 122] DescentAuthorizedCoreTests-product
+[115 / 121] DescentAuthorizedCoreTests-product
+[117 / 121] DescentAuthorizedCoreTests-product
+[119 / 121] DescentAuthorizedCoreTests-product
+Build complete! (17.88초)
+Test Suite 'Selected tests' started at 2026-10-23 16:43:39.238.
+Test Suite 'DescentAuthorizedCoreTests.xctest' started at 2026-10-23 16:43:39.239.
+Test Suite 'DescentSealPresentationTests' started at 2026-10-23 16:43:39.239.
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testActualExitCancelsPausedCompletionAndDoesNotBlockNextOperation]' started.
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testActualExitCancelsPausedCompletionAndDoesNotBlockNextOperation]' passed (0.085 seconds).
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testInvalidatedCameraExitsEvenWhilePresentationIsSuspended]' started.
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testInvalidatedCameraExitsEvenWhilePresentationIsSuspended]' passed (0.059 seconds).
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testPausedCallbackBoundaryWaitsForResumeAndCompletesOnce]' started.
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testPausedCallbackBoundaryWaitsForResumeAndCompletesOnce]' passed (0.141 seconds).
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testTimeUnderCoverDoesNotConsumeRemainingDelay]' started.
+Test Case '-[DescentAuthorizedCoreTests.DescentSealPresentationTests testTimeUnderCoverDoesNotConsumeRemainingDelay]' passed (0.475 seconds).
+Test Suite 'DescentSealPresentationTests' passed at 2026-10-23 16:43:40.000.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.760 (0.761) seconds
+Test Suite 'DescentAuthorizedCoreTests.xctest' passed at 2026-10-23 16:43:40.000.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.760 (0.762) seconds
+Test Suite 'Selected tests' passed at 2026-10-23 16:43:40.000.
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.760 (0.763) seconds

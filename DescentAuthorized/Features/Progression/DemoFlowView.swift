@@ -151,6 +151,11 @@ struct DemoFlowView: View {
             \.isGlyphInputSuspended,
             isViewportBlocked || isShowingPauseMenu || isShowingSettings || retryLoadingPresentation != nil || scenePhase != .active
         )
+        .environment(\.isGameSystemOverlayPresented, isShowingPauseMenu || isShowingSettings)
+        .environment(
+            \.isGamePresentationSuspended,
+            isViewportBlocked || isShowingPauseMenu || isShowingSettings || scenePhase != .active
+        )
         .sheet(isPresented: $isShowingPauseMenu) {
             PauseMenuView(
                 onTravelToCheckpoint: { checkpoint in
@@ -166,6 +171,7 @@ struct DemoFlowView: View {
             SettingsView()
         }
         .onAppear {
+            synchronizeBossSweepSuspension()
             queueEncounterPreparationIfNeeded()
             synchronizeLegacyDefeatVisibility()
             synchronizeRewardLearningHUD()
@@ -188,10 +194,13 @@ struct DemoFlowView: View {
         .onDisappear {
             // A full-screen Settings cover can temporarily hide this host.
             // It suspends playback; only leaving the game cancels it.
-            if !isShowingSettings && !isShowingPauseMenu { cancelBossSweep() }
-            checkpointTravelTask?.cancel()
-            checkpointTravelTask = nil
-            onSystemOverlayVisibilityChange(false)
+            if !isShowingSettings && !isShowingPauseMenu {
+                cancelBossSweep()
+                gameSession.endGameplayPresentation()
+                checkpointTravelTask?.cancel()
+                checkpointTravelTask = nil
+                onSystemOverlayVisibilityChange(false)
+            }
             gameFeedback.stopAllAudio()
         }
         .onChange(of: isShowingPauseMenu) { _, _ in
@@ -881,12 +890,11 @@ struct DemoFlowView: View {
 
     // Keep the encounter command pending until the room reveal has restored the
     // actual battle camera. The token invalidates stale completions after travel/exit.
-    private func finishNarrative(_ sequence: BossNarrativeSequence) {
+    private func finishNarrative(_ sequence: BossNarrativeSequence) -> Bool {
         guard pendingBossSweep == nil,
-              gameSession.presentation.experience == .narrative(sequence) else { return }
+              gameSession.presentation.experience == .narrative(sequence) else { return false }
         guard let floor = sequence.bossRoomSweepFloor else {
-            advanceAfterNarrative(sequence)
-            return
+            return advanceAfterNarrative(sequence)
         }
         let id = UUID()
         bossSweepID = id
@@ -901,26 +909,36 @@ struct DemoFlowView: View {
             bossSweepTask = nil
             bossSweepID = nil
             pendingBossSweep = nil
-            guard completed, gameSession.presentation.experience == .narrative(sequence) else { return }
-            advanceAfterNarrative(sequence)
+            guard gameSession.presentation.experience == .narrative(sequence) else { return }
+            // A failed handoff must wait for an explicit retry, not repeatedly
+            // replay the dialogue/camera and write again with auto-advance.
+            if !completed || !advanceAfterNarrative(sequence) {
+                isNarrativeAutoAdvanceEnabled = false
+            }
         }
+        return true // The stable host now owns the camera handoff.
     }
 
-    private func advanceAfterNarrative(_ sequence: BossNarrativeSequence) {
+    @discardableResult
+    private func advanceAfterNarrative(_ sequence: BossNarrativeSequence) -> Bool {
         switch sequence {
-        case .towerHandoff: onExit()
-        case .expansion: gameSession.send(.advanceExpansion)
-        case .floor9Encounter: gameSession.send(.beginRecordsBattle)
-        case .floor9Defeated: gameSession.send(.continueAfterRecordsDefeat)
-        case .floor8ResidualEncounter: gameSession.send(.beginResidualBattle)
-        case .floor8ResidualDefeated: gameSession.send(.continueAfterResidualDefeat)
-        case .floor8AdministratorEncounter: gameSession.send(.beginAdministratorBattle)
-        case .floor8AdministratorDefeated: gameSession.send(.continueAfterAdministratorDefeat)
+        case .towerHandoff:
+            onExit()
+            return true
+        case .expansion: return gameSession.sendChecked(.advanceExpansion)
+        case .floor9Encounter: return gameSession.sendChecked(.beginRecordsBattle)
+        case .floor9Defeated: return gameSession.sendChecked(.continueAfterRecordsDefeat)
+        case .floor8ResidualEncounter: return gameSession.sendChecked(.beginResidualBattle)
+        case .floor8ResidualDefeated: return gameSession.sendChecked(.continueAfterResidualDefeat)
+        case .floor8AdministratorEncounter: return gameSession.sendChecked(.beginAdministratorBattle)
+        case .floor8AdministratorDefeated: return gameSession.sendChecked(.continueAfterAdministratorDefeat)
         }
     }
 
     private func synchronizeBossSweepSuspension() {
         sceneController.setBossRoomSweepSuspended(isBossSweepSuspended)
+        sceneController.setDescentOpeningSuspended(isBossSweepSuspended)
+        sceneController.setRewardPresentationSuspended(isBossSweepSuspended)
     }
 
     private var isBossSweepSuspended: Bool {
@@ -1099,6 +1117,7 @@ private struct EndingSequenceView: View {
             } else {
                 BossNarrativeView(sequence: .towerHandoff, isAutoAdvanceEnabled: $isAutoAdvanceEnabled) {
                     hasFinishedHandoff = true
+                    return true
                 }
             }
         }
@@ -1131,11 +1150,11 @@ private struct BossNarrativeView: View {
 
     let sequence: BossNarrativeSequence
     @Binding var isAutoAdvanceEnabled: Bool
-    let onFinished: () -> Void
+    let onFinished: () -> Bool
 
     @State private var dialogueIndex = 0
     @State private var revealedCharacterCount = 0
-    @State private var hasFinished = false
+    @State private var completion = NarrativeCompletion()
     @State private var revealingDialogueIndex = -1
 
     var body: some View {
@@ -1364,7 +1383,7 @@ private struct BossNarrativeView: View {
     }
 
     private var autoAdvanceTaskID: String {
-        "\(dialogueIndex)-\(isAutoAdvanceEnabled)-\(isDialogueFullyRevealed)-\(isSuspended)-\(hasFinished)"
+        "\(dialogueIndex)-\(isAutoAdvanceEnabled)-\(isDialogueFullyRevealed)-\(isSuspended)-\(completion.hasFinished)"
     }
 
     private var autoAdvanceDelay: Duration {
@@ -1414,7 +1433,7 @@ private struct BossNarrativeView: View {
 
     @MainActor
     private func scheduleAutoAdvanceIfNeeded() async {
-        guard isAutoAdvanceEnabled, isDialogueFullyRevealed, !isSuspended, !hasFinished else { return }
+        guard isAutoAdvanceEnabled, isDialogueFullyRevealed, !isSuspended, !completion.hasFinished else { return }
         let scheduledIndex = dialogueIndex
 
         do {
@@ -1424,16 +1443,17 @@ private struct BossNarrativeView: View {
         }
 
         guard !Task.isCancelled,
-              isAutoAdvanceEnabled, !isSuspended, !hasFinished,
+              isAutoAdvanceEnabled, !isSuspended, !completion.hasFinished,
               scheduledIndex == dialogueIndex else { return }
         advance()
     }
 
     private func advance() {
-        guard !hasFinished, !isSuspended else { return }
+        guard !completion.hasFinished, !isSuspended else { return }
         guard dialogueIndex < sequence.dialogues.count - 1 else {
-            hasFinished = true
-            onFinished()
+            if !completion.finish(using: onFinished) {
+                isAutoAdvanceEnabled = false
+            }
             return
         }
 

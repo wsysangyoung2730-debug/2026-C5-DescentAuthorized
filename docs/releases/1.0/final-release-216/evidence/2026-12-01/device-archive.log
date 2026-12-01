@@ -1,0 +1,220 @@
+Command line invocation:
+    /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project DescentAuthorized.xcodeproj -scheme DescentAuthorized -configuration Release -destination generic/platform=iOS -derivedDataPath /tmp/c5-final-216-device -archivePath /tmp/c5-final-216.xcarchive -jobs 2 CODE_SIGNING_ALLOWED=NO archive
+
+Build settings from command line:
+    CODE_SIGNING_ALLOWED = NO
+
+2026-12-01 10:02:27.162 xcodebuild[59982:4051717] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+Build Preparation
+Build task concurrency set to 2 via user default IDEBuildOperationMaxNumberOfConcurrentCompileTasks
+
+ComputePackagePrebuildTargetDependencyGraph
+
+Prepare packages
+
+CreateBuildRequest
+
+SendProjectDescription
+
+CreateBuildOperation
+
+ComputeTargetDependencyGraph
+note: Building targets in dependency order
+note: Target dependency graph (1 target)
+    Target 'DescentAuthorized' in project 'DescentAuthorized' (no dependencies)
+
+GatherProvisioningInputs
+
+CreateBuildDescription
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang -v -E -dM -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.1.sdk -x c -c /dev/null
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --print-asset-tag-combinations --output-format xml1 /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Assets.xcassets
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/usr/bin/actool --version --output-format xml1
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/swiftc --version
+
+ExecuteExternalTool /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/ld -version_details
+
+Build description signature: d3e9590eef7da9dd2f741682a2039fad
+Build description path: /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/XCBuildData/d3e9590eef7da9dd2f741682a2039fad.xcbuilddata
+CreateBuildDirectory /tmp/c5-final-216-device/SDKExplicitPrecompiledModules
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/SDKExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/c5-final-216-device/CompilationCache.noindex
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/CompilationCache.noindex
+
+CreateBuildDirectory /tmp/c5-final-216-device/ModuleCache.noindex
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/ModuleCache.noindex
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/PrecompiledHeaders
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/PrecompiledHeaders
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath
+
+ClangStatCache /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.1.sdk /tmp/c5-final-216-device/SDKStatCaches.noindex/iphoneos27.1-24A94232-e829b21a6f8c9b70876ba0858053c0447568eff67e6f40c5a98ca4ef40d9005c.sdkstatcache
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang-stat-cache /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.1.sdk -o /tmp/c5-final-216-device/SDKStatCaches.noindex/iphoneos27.1-24A94232-e829b21a6f8c9b70876ba0858053c0447568eff67e6f40c5a98ca4ef40d9005c.sdkstatcache
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized-dd33fabdc4301733fea1ba3bd99a66ca-VFS-iphoneos/all-product-headers.yaml
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized-dd33fabdc4301733fea1ba3bd99a66ca-VFS-iphoneos/all-product-headers.yaml
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/SwiftExplicitPrecompiledModules
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/SwiftExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/ExplicitPrecompiledModules
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/ExplicitPrecompiledModules
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/EagerLinkingTBDs/Release-iphoneos
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/EagerLinkingTBDs/Release-iphoneos
+
+CreateBuildDirectory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath/Release-iphoneos
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized.xcodeproj
+    builtin-create-build-directory /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath/Release-iphoneos
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized_const_extract_protocols.json (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized_const_extract_protocols.json
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized.SwiftFileList (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized.SwiftFileList
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized.SwiftConstValuesFileList (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized.SwiftConstValuesFileList
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized.LinkFileList (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized.LinkFileList
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized-OutputFileMap.json (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Objects-normal/arm64/DescentAuthorized-OutputFileMap.json
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized.hmap (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized.hmap
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized.DependencyStaticMetadataFileList (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized.DependencyStaticMetadataFileList
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized.DependencyMetadataFileList (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized.DependencyMetadataFileList
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-project-headers.hmap (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-project-headers.hmap
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-own-target-headers.hmap (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-own-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-generated-files.hmap (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-generated-files.hmap
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-all-target-headers.hmap (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-all-target-headers.hmap
+
+WriteAuxiliaryFile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-all-non-framework-target-headers.hmap (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    write-file /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DescentAuthorized-all-non-framework-target-headers.hmap
+
+SymLink /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath/Release-iphoneos/DescentAuthorized.app ../../InstallationBuildProductsLocation/Applications/DescentAuthorized.app (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /bin/ln -sfh ../../InstallationBuildProductsLocation/Applications/DescentAuthorized.app /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath/Release-iphoneos/DescentAuthorized.app
+
+MkDir /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /bin/mkdir -p /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app
+
+MkDir /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_output/unthinned (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /bin/mkdir -p /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_output/unthinned
+
+MkDir /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_output/thinned (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /bin/mkdir -p /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_output/thinned
+
+GenerateAssetSymbols /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Assets.xcassets (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /Applications/Xcode.app/Contents/Developer/usr/bin/actool /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Assets.xcassets --compile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_dependencies --output-partial-info-plist /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_generated_info.plist --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region ko --target-device ipad --minimum-deployment-target 18.0 --platform iphoneos --bundle-identifier com.wsysangyoung.DescentAuthorized --generate-swift-asset-symbol-extensions NO --generate-swift-asset-symbols /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DerivedSources/GeneratedAssetSymbols.swift --generate-objc-asset-symbols /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DerivedSources/GeneratedAssetSymbols.h --generate-asset-symbol-index /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/* com.apple.actool.compilation-results */
+/tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DerivedSources/GeneratedAssetSymbols-Index.plist
+/tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DerivedSources/GeneratedAssetSymbols.h
+/tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/DerivedSources/GeneratedAssetSymbols.swift
+
+
+CpResource /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/Reality /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Reality (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Reality /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app
+error: copy(/Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Reality/VFX/Authored/03-rift-ray/effect.usdc, /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/Reality/VFX/Authored/03-rift-ray/effect.usdc): No space left on device (28) (in target 'DescentAuthorized' from project 'DescentAuthorized')
+
+CpResource /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/PrivacyInfo.xcprivacy /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/PrivacyInfo.xcprivacy (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/PrivacyInfo.xcprivacy /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app
+
+CpResource /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/BossRoomSweepTracks.json /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Core/Resources/BossRoomSweepTracks.json (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Core/Resources/BossRoomSweepTracks.json /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app
+
+CpResource /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/Audio /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Audio (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Audio /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app
+
+CpResource /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/AssetManifest.json /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/AssetManifest.json (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    builtin-copy -exclude .DS_Store -exclude CVS -exclude .svn -exclude .git -exclude .hg -resolve-src-symlinks /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/AssetManifest.json /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app
+
+CompileMetalFile /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/PortalVeil.metal (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.XX6FZe/Metal.xctoolchain/usr/bin/metal -c -target air64-apple-ios18.0 -I/tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath/Release-iphoneos/include -F/tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/BuildProductsPath/Release-iphoneos -isysroot /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.1.sdk -fmetal-math-mode\=fast -fmetal-math-fp32-functions\=fast -serialize-diagnostics /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Metal/PortalVeil.dia -o /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Metal/PortalVeil.air -MMD -MT dependencies -MF /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Metal/PortalVeil.dat /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Reality/PortalVeil.metal
+
+MetalLink /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/default.metallib (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /var/run/com.apple.security.cryptexd/mnt/com.apple.MobileAsset.MetalToolchain-v27.1.266.1.XX6FZe/Metal.xctoolchain/usr/bin/metal -target air64-apple-ios18.0 -o /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/default.metallib /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/Metal/PortalVeil.air
+
+CompileAssetCatalogVariant thinned /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Assets.xcassets (in target 'DescentAuthorized' from project 'DescentAuthorized')
+    cd /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets
+    /Applications/Xcode.app/Contents/Developer/usr/bin/actool /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Assets.xcassets --compile /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_output/thinned --output-format human-readable-text --notices --warnings --export-dependency-info /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_dependencies_thinned --output-partial-info-plist /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/DescentAuthorized.build/Release-iphoneos/DescentAuthorized.build/assetcatalog_generated_info.plist_thinned --app-icon AppIcon --accent-color AccentColor --compress-pngs --enable-on-demand-resources YES --development-region ko --target-device ipad --minimum-deployment-target 18.0 --platform iphoneos
+
+PruneExplicitPrecompiledModules /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/c5-final-216-device/SDKExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/IntermediateBuildFilesPath/SwiftExplicitPrecompiledModules
+
+2026-12-01 10:02:39.612 xcodebuild[59982:4051718] Error saving log: Error Domain=NSPOSIXErrorDomain Code=28 "No space left on device" UserInfo={NSFilePath=/tmp/c5-final-216-device/Logs/Build/053AD5C6-FD7C-4DF7-9348-67EE9860568F.xcactivitylog, NSLocalizedDescription=No space left on device} | User info: {
+    NSFilePath = "/tmp/c5-final-216-device/Logs/Build/053AD5C6-FD7C-4DF7-9348-67EE9860568F.xcactivitylog";
+    NSLocalizedDescription = "No space left on device";
+}
+** ARCHIVE FAILED **
+
+
+The following build commands failed:
+	CpResource /tmp/c5-final-216-device/Build/Intermediates.noindex/ArchiveIntermediates/DescentAuthorized/InstallationBuildProductsLocation/Applications/DescentAuthorized.app/Reality /Users/sangyoung/.codex/.chatgpt-projects/g-p-6a72d926fdc08191bf2f8c4848fade1f/c5-final-assets/DescentAuthorized/Resources/Reality (in target 'DescentAuthorized' from project 'DescentAuthorized')
+	Archiving project DescentAuthorized with scheme DescentAuthorized
+(2 failures)

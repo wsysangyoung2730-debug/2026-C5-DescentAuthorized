@@ -32,7 +32,7 @@ struct ScrollSpellLearningView: View {
     let tutorialSequence: TutorialSequenceID?
     let failureMechanic: TutorialMechanicID?
     let onPracticeVisibilityChange: (Bool) -> Void
-    let onCompleted: (CastingGrade) -> Void
+    let onCompleted: (CastingGrade) -> Bool
 
     @State private var stage: Stage
     @State private var pulse = false
@@ -52,7 +52,7 @@ struct ScrollSpellLearningView: View {
         failureMechanic: TutorialMechanicID?,
         startsAtPractice: Bool = false,
         onPracticeVisibilityChange: @escaping (Bool) -> Void = { _ in },
-        onCompleted: @escaping (CastingGrade) -> Void
+        onCompleted: @escaping (CastingGrade) -> Bool
     ) {
         self.spell = spell
         self.sourceCode = sourceCode
@@ -600,9 +600,11 @@ struct ScrollSpellLearningView: View {
 
     private func finishLearning() {
         guard !hasFinished, let completionGrade else { return }
+        // Keep the acquired screen actionable if persistence fails. The same
+        // successful drawing can be saved again without replaying the lesson.
+        guard onCompleted(completionGrade) else { return }
         hasFinished = true
         gameFeedback.playInterface(.confirm, settings: appSettings.settings)
-        onCompleted(completionGrade)
     }
 
 }

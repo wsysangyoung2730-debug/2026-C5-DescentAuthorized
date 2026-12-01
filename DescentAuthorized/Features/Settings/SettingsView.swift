@@ -382,7 +382,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("graphicsQualityPicker")
-                    Text("낮음은 배경 질감과 그림자를 줄이고, 높음은 세부 표현을 살립니다. 배경 질감은 현재 9층에 적용되며 다음 공간 로딩부터 바뀝니다.")
+                    Text("낮음은 배경 질감과 그림자를 줄이고, 높음은 세부 표현을 살립니다. 공간과 캐릭터의 세부 표현은 다음 공간을 불러올 때 적용됩니다.")
                         .font(.caption).foregroundStyle(SettingsPalette.secondary)
                 }
                 .padding(16)
@@ -494,6 +494,19 @@ struct SettingsView: View {
                         .foregroundStyle(Color.red.opacity(0.82))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(20)
+                    if gameCenter.isAuthenticated {
+                        Button {
+                            gameFeedback.playInterface(.select, settings: appSettings.settings)
+                            gameCenter.retryPendingAchievements()
+                        } label: {
+                            Label("업적 동기화 다시 시도", systemImage: "arrow.clockwise")
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .padding(.horizontal, 20)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(SettingsPalette.magicBright)
+                        .padding(.bottom, 12)
+                    }
                 }
             }
         }

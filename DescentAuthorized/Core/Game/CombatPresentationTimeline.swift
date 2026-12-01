@@ -1,5 +1,25 @@
 import Foundation
 
+/// A monotonic presentation clock with inactive intervals removed. Record both
+/// suspension edges even when rendering stops and no frame can sample the clock.
+struct CombatPresentationClock: Sendable {
+    private var suspendedAt: TimeInterval?
+    private var suspendedDuration: TimeInterval = 0
+
+    mutating func setSuspended(_ suspended: Bool, at time: TimeInterval) {
+        if suspended {
+            if suspendedAt == nil { suspendedAt = time }
+        } else if let suspendedAt {
+            suspendedDuration += max(0, time - suspendedAt)
+            self.suspendedAt = nil
+        }
+    }
+
+    func time(at monotonicTime: TimeInterval) -> TimeInterval {
+        (suspendedAt ?? monotonicTime) - suspendedDuration
+    }
+}
+
 /// A resolved action keeps its gesture even after the staged state removes due reservations.
 struct EnemyActionPresentation: Equatable, Sendable {
     let attackStrength: Bool?

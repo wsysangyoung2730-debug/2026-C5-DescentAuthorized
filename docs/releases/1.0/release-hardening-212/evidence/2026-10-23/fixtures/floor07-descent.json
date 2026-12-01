@@ -1,0 +1,100 @@
+{
+  "checkpoint" : "floor7Descent",
+  "checkpointRewardChoices" : {
+    "7" : "floor7-axis",
+    "8" : "floor8-purification",
+    "9" : "floor9-barrier"
+  },
+  "completedLowerRewardSites" : [
+
+  ],
+  "completedTrainingSpells" : [
+    "barrierPiercing",
+    "riftSeverance",
+    "basicBarrier",
+    "axisSeverance",
+    "sealRelease",
+    "afterglowErasure",
+    "purificationGlyph"
+  ],
+  "currentFloor" : 7,
+  "currentScene" : "demoComplete",
+  "defeatedEnemies" : [
+    "observationResidual",
+    "coordinateCorrectionAdministrator",
+    "observationAdministrator",
+    "recordsAdministrator",
+    "coordinateDriftResidual"
+  ],
+  "equippedSpells" : [
+    "afterglowErasure",
+    "riftSeverance",
+    "barrierPiercing",
+    "basicBarrier",
+    "sealRelease",
+    "purificationGlyph"
+  ],
+  "expansion" : {
+    "descentStage" : 0,
+    "floorNumber" : 7,
+    "residualIndex" : 0,
+    "stage" : "descent"
+  },
+  "furthestCheckpoint" : "floor7Descent",
+  "isDemoComplete" : true,
+  "learnedSpells" : [
+    "sealRelease",
+    "riftSeverance",
+    "barrierPiercing",
+    "axisSeverance",
+    "basicBarrier",
+    "purificationGlyph",
+    "afterglowErasure"
+  ],
+  "loadoutTutorials" : [
+
+  ],
+  "lowerRewardChoices" : {
+
+  },
+  "lowerRewardOffers" : {
+
+  },
+  "playerHP" : 100,
+  "protectedAttack" : "afterglowErasure",
+  "protectedDefense" : "basicBarrier",
+  "readRecordIDs" : [
+    "floor9.entrance.erased-monitor",
+    "floor8.entrance.warning-tags",
+    "floor8.entrance.floor-anchor",
+    "9-entrance-01",
+    "floor7.residue.fractured-map",
+    "floor7.residue.calibration-log"
+  ],
+  "saveVersion" : 7,
+  "selectedRewardIDs" : [
+    "floor9-barrier",
+    "floor8-purification",
+    "floor7-axis"
+  ],
+  "spellMastery" : [
+
+  ],
+  "tutorialProgress" : {
+    "completedSequences" : [
+
+    ],
+    "completedSteps" : [
+
+    ],
+    "failureCounts" : [
+
+    ],
+    "skippedSequences" : [
+
+    ]
+  },
+  "tutorials" : [
+
+  ]
+}
