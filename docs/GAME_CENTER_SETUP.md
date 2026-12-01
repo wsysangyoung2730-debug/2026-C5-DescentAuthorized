@@ -1,8 +1,8 @@
-# Game Center 출시 업적 설정
+# Game Center 업적과 순위표 설정
 
 > 문서 상태: 운영 및 배포 참고 문서
-> 기준 구현: #215 전 층 업적·누적 주문 보관소
-> 마지막 갱신: 2026-10-19
+> 기준 구현: #215 전 층 업적·누적 주문 보관소, #219 제1막 최단 시간 순위표
+> 마지막 갱신: 2026-12-01
 
 ## 목적
 
@@ -68,3 +68,21 @@ App Store Connect에 업적이 아직 생성되지 않은 상태에서는 앱과
 - `GameSessionStore`: 초기 저장 복원 및 명령 처리 후 최신 업적과 보유 주문 ID를 전달한다.
 
 진행·완료·주문 업적은 복원한 세이브에서 다시 계산할 수 있다. 절대 방벽 해제는 실제 성공 전투 이벤트를 확인한 뒤 로컬 업적 원장에 기록한다. 업적 보고가 실패하면 기록된 진행률을 다음 연결 시 재시도한다.
+
+## 제1막 최단 시간 순위표
+
+제1막을 완료한 회차의 시간을 1/100초 단위 양의 정수로 전송한다. 예를 들어 37분 42.35초는 `226235`이다. 앱은 이 게임에서 인증된 플레이어의 지속 식별자에 기록을 귀속하고 해당 계정의 최단 기록만 대기열에 보관한다. 전송 실패 후 앱 복귀 또는 연결 복구 시 다시 시도한다. 다른 계정으로 전환해도 대기 중인 기록은 원래 계정으로만 전송한다. [Apple의 점수 단위 안내](https://developer.apple.com/documentation/gamekit/encourage-progress-and-competition-with-leaderboards)
+
+| App Store Connect 항목 | 설정값 |
+| --- | --- |
+| 유형 / Reference Name | Classic / Act I Fastest Clear |
+| Leaderboard ID | `com.wsysangyoung.DescentAuthorized.leaderboard.act1.clearTime` |
+| Score Submission Type | Best Score |
+| Sort Order | Low to High |
+| Score Format | Elapsed Time – To the Hundredth of a Second |
+| 한국어 표시명 | 제1막 최단 시간 |
+| 한국어 설명 제안 | 10층에서 시작해 1층 최종 승인을 마친 제1막 클리어 시간입니다. |
+
+앱의 Game Center 설정에서 이 ID로 클래식 순위표를 조회하고, 등록 상태와 한국어 현지화를 확인한다. 최초 공개 시 대상 앱 버전에 순위표를 함께 선택한다. ID는 생성 후 변경할 수 없다. [순위표 설정 방법](https://developer.apple.com/help/app-store-connect/configure-game-center/manage-leaderboards/) · [순위표 속성](https://developer.apple.com/help/app-store-connect/reference/game-center/leaderboards/)
+
+출시 전 테스트 환경에서 서로 다른 두 플레이어의 정상 완주를 확인한다. 빠른 시간이 먼저 표시되는지, 같은 계정에서 더 느린 기록을 보낸 뒤에도 개인 최고 기록이 유지되는지, 연결 복구·계정 전환 뒤 보류된 기록이 올바른 계정에만 나타나는지 확인한다. App Store Connect의 실제 컴포넌트 등록·심사 및 서버 반영 상태는 별도 확인이 필요하다.

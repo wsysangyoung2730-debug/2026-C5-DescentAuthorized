@@ -518,6 +518,93 @@ final class RealitySceneController: ObservableObject {
         }
     }
 
+    /// The tour owns a separate controller. It shares the room, quality and lighting
+    /// pipeline with the game and only updates its own perspective camera.
+    func startFloorSevenTour(
+        nextPose: @escaping (TimeInterval) -> FloorSevenTourMovement
+    ) -> (any Cancellable)? {
+        guard isReady(sceneID: .floor07CoordinateResidue, cameraPreset: .main),
+              let arView, let cameraEntity, let sceneAnchor else { return nil }
+        setEnemyPreviewVisible(false)
+        setActorMotionSuspended(true)
+        cameraEntity.stopAllAnimations(recursive: false)
+        cameraEntity.camera = PerspectiveCameraComponent(
+            near: 0.04, far: 55, fieldOfViewInDegrees: 64, fieldOfViewOrientation: .vertical
+        )
+
+        // Back the authored floor, walls, ceiling and closed passage with an opaque
+        // inward-facing shell. The visitor stays inside the original room mesh.
+        if sceneAnchor.findEntity(named: "TourOuterShell") == nil {
+            var backing = UnlitMaterial(color: UIColor(white: 0.075, alpha: 1))
+            backing.faceCulling = .front
+            let shell = ModelEntity(mesh: .generateBox(size: [22.96, 6.82, 25.90]), materials: [backing])
+            shell.name = "TourOuterShell"
+            shell.position = [0, 2.86, -3.40]
+            sceneAnchor.addChild(shell)
+        }
+
+        func apply(_ pose: FloorSevenTourMovement) {
+            cameraEntity.position = [pose.position.x, FloorSevenTourMovement.eyeHeight, -pose.position.y]
+            cameraEntity.orientation = simd_quatf(angle: -pose.yaw, axis: [0, 1, 0])
+                * simd_quatf(angle: pose.pitch, axis: [1, 0, 0])
+        }
+        var lastPose = nextPose(0)
+        apply(lastPose)
+        return arView.scene.subscribe(to: SceneEvents.Update.self) { event in
+            let pose = nextPose(event.deltaTime)
+            if pose != lastPose {
+                apply(pose)
+                lastPose = pose
+            }
+        }
+    }
+
+    #if DEBUG
+    /// Produces actual camera and render evidence from the installed tour without
+    /// writing game progress. Magenta behind the enclosed room makes voids visible.
+    func captureFloorSevenTourSweep(setPose: (FloorSevenTourMovement) -> Void) async {
+        guard let arView, let cameraEntity else { return }
+        let directory = URL.documentsDirectory.appending(path: "TourQA")
+        var samples: [[String: Any]] = []
+        let background = arView.environment.background
+        arView.environment.background = .color(.magenta)
+        defer { arView.environment.background = background }
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            for name in ["spawn", "left", "right", "back", "door", "diagonal", "pitch-up", "pitch-down"] {
+                let pose = FloorSevenTourMovement.preview(name)
+                setPose(pose)
+                try await Task.sleep(for: .milliseconds(600))
+                let data: Data? = await withCheckedContinuation { continuation in
+                    arView.snapshot(saveToHDR: false) {
+                        continuation.resume(returning: $0?.jpegData(compressionQuality: 0.88))
+                    }
+                }
+                try Task.checkCancellation()
+                guard let data else { throw CocoaError(.fileWriteUnknown) }
+                try data.write(to: directory.appending(path: name + ".jpg"), options: .atomic)
+                let position = cameraEntity.position(relativeTo: nil)
+                let rotation = cameraEntity.orientation(relativeTo: nil)
+                let direction = rotation.act(SIMD3<Float>(0, 0, -1))
+                let expectedForward = SIMD3<Float>(sin(pose.yaw) * cos(pose.pitch),
+                                                   sin(pose.pitch), -cos(pose.yaw) * cos(pose.pitch))
+                let expectedPosition = SIMD3<Float>(pose.position.x, FloorSevenTourMovement.eyeHeight, -pose.position.y)
+                samples.append(["view": name, "cameraXYZ": [position.x, position.y, position.z],
+                                "directionXYZ": [direction.x, direction.y, direction.z],
+                                "positionErrorMetres": simd_distance(position, expectedPosition),
+                                "directionError": simd_distance(direction, expectedForward),
+                                "insideWalkableArea": FloorSevenTourMovement.canStand(at: [position.x, -position.z])])
+            }
+            try JSONSerialization.data(withJSONObject: samples, options: [.prettyPrinted, .sortedKeys])
+                .write(to: directory.appending(path: "result.json"), options: .atomic)
+        } catch {
+            if !Task.isCancelled {
+                try? Data(error.localizedDescription.utf8).write(to: directory.appending(path: "error.txt"))
+            }
+        }
+    }
+    #endif
+
     func beginBattleCameraLook() {
         guard canAdjustBattleCamera else { return }
         noteInteractiveWork()

@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The last page stays on screen until the player explicitly confirms.
+/// VoiceOver readers can finish the closing credit at their own pace.
 struct EndingCreditsView: View {
     @Environment(\.isGlyphInputSuspended) private var isSuspended
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
@@ -95,9 +95,28 @@ struct EndingCreditsView: View {
             .scrollDisabled(isSuspended)
             .accessibilityIdentifier("ending.credits.scroll")
         }
-        .background(Color(red: 0.022, green: 0.025, blue: 0.03))
+        .background {
+            GeometryReader { viewport in
+                Image(decorative: "EndingCreditsArchive")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: viewport.size.width, height: viewport.size.height)
+                    .blur(radius: 6, opaque: true)
+                    .overlay(Color.black.opacity(0.66))
+                    .clipped()
+            }
+            .background(Color.black)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIAccessibility.voiceOverStatusDidChangeNotification)) { _ in
             isVoiceOverRunning = UIAccessibility.isVoiceOverRunning
+        }
+        .task(id: canFinishAutomatically) {
+            guard canFinishAutomatically else { return }
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            finishCredits()
         }
         .task(id: shouldAutoScroll) {
             guard shouldAutoScroll else { return }
@@ -128,20 +147,29 @@ struct EndingCreditsView: View {
                 .font(.system(size: 26, weight: .regular, design: .serif))
                 .foregroundStyle(DAColor.body)
                 .accessibilityIdentifier("ending.creator")
-            Button("확인") {
-                guard !hasConfirmed, !isSuspended else { return }
-                hasConfirmed = true
+            Button("클리어 기록 보기") {
                 gameFeedback.playInterface(.confirm, settings: appSettings.settings)
-                onConfirm()
+                finishCredits()
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .tint(DAColor.gold.opacity(0.85))
             .foregroundStyle(.black)
             .disabled(hasConfirmed || isSuspended)
-            .accessibilityHint("하강 기록을 닫고 타이틀로 돌아갑니다")
+            .accessibilityHint("이번 회차의 완주 결과를 확인합니다")
             .accessibilityIdentifier("ending.confirm")
         }
+    }
+
+    private var canFinishAutomatically: Bool {
+        playback.maximumOffset > 0 && playback.maximumOffset - playback.offset < 1
+            && !isManuallyScrolling && !isVoiceOverRunning && !isSuspended && !hasConfirmed
+    }
+
+    private func finishCredits() {
+        guard !hasConfirmed, !isSuspended else { return }
+        hasConfirmed = true
+        onConfirm()
     }
 }
 

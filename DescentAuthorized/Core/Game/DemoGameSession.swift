@@ -82,6 +82,10 @@ struct DemoGameSession: Sendable {
     var progress: GameProgress { progression.progress }
     var battleState: BattleState? { encounter?.state }
 
+    mutating func updateActOne(_ state: ActOneProgress) {
+        progression.updateActOne(state)
+    }
+
     mutating func handle(_ command: DemoCommand) throws -> [DemoSessionEvent] {
         lastCompletedBattleState = nil
         switch command {

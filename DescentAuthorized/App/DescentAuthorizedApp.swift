@@ -72,6 +72,9 @@ struct DescentAuthorizedApp: App {
     @ViewBuilder private var initialView: some View {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--glyph-fidelity") { GlyphFidelityPreview() }
+        else if ProcessInfo.processInfo.arguments.contains("-tour-qa-view") {
+            FloorSevenTourView(onExit: {})
+        }
         else if isFloor9Preview { Floor9MotionPreview() } else { HomeView() }
         #else
         HomeView()

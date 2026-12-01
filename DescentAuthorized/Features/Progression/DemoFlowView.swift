@@ -6,6 +6,7 @@ struct DemoFlowView: View {
     @EnvironmentObject private var gameSession: GameSessionStore
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
+    @EnvironmentObject private var gameCenter: GameCenterManager
 
     var isViewportBlocked = false
     let onExit: () -> Void
@@ -171,6 +172,7 @@ struct DemoFlowView: View {
             SettingsView()
         }
         .onAppear {
+            gameSession.setActOneTimerActive(isTimingGameplay)
             synchronizeBossSweepSuspension()
             queueEncounterPreparationIfNeeded()
             synchronizeLegacyDefeatVisibility()
@@ -179,6 +181,9 @@ struct DemoFlowView: View {
             synchronizeFloorMusic()
             synchronizeRecordsBattleTutorial()
             scheduleWarmup()
+        }
+        .onChange(of: isTimingGameplay) { _, active in
+            gameSession.setActOneTimerActive(active)
         }
         .onChange(of: isViewportBlocked) { _, blocked in
             synchronizeBossSweepSuspension()
@@ -192,6 +197,7 @@ struct DemoFlowView: View {
             if !busy { scheduleWarmup() }
         }
         .onDisappear {
+            gameSession.setActOneTimerActive(false)
             // A full-screen Settings cover can temporarily hide this host.
             // It suspends playback; only leaving the game cancels it.
             if !isShowingSettings && !isShowingPauseMenu {
@@ -559,6 +565,11 @@ struct DemoFlowView: View {
             sceneID: floorSceneID,
             cameraPreset: gameSession.presentation.cameraPreset
         )
+    }
+
+    private var isTimingGameplay: Bool {
+        isPresentationReady && !isBossSweepSuspended && !isEndingPresentation
+            && gameCenter.authenticationRequest == nil
     }
 
     private var isDialoguePresentation: Bool {
@@ -1103,17 +1114,23 @@ private struct DescentTopHUDConfiguration {
 }
 
 private struct EndingSequenceView: View {
+    @EnvironmentObject private var gameSession: GameSessionStore
     @Binding var isAutoAdvanceEnabled: Bool
     let onPause: () -> Void
     let onSettings: () -> Void
     let onFinished: () -> Void
 
     @State private var hasFinishedHandoff = false
+    @State private var showsClearResult = false
 
     var body: some View {
         Group {
-            if hasFinishedHandoff {
-                EndingCreditsView(onConfirm: onFinished)
+            if showsClearResult {
+                ActOneClearResultView(clear: gameSession.currentActOneClear,
+                                      bestCentiseconds: gameSession.actOneRecords.bestCentiseconds,
+                                      onClose: onFinished)
+            } else if hasFinishedHandoff {
+                EndingCreditsView { showsClearResult = true }
             } else {
                 BossNarrativeView(sequence: .towerHandoff, isAutoAdvanceEnabled: $isAutoAdvanceEnabled) {
                     hasFinishedHandoff = true
@@ -1121,7 +1138,7 @@ private struct EndingSequenceView: View {
                 }
             }
         }
-        .navigationTitle(hasFinishedHandoff ? EndingCreditsCatalog.title : "인계 기록")
+        .navigationTitle(showsClearResult ? "완주 결과" : (hasFinishedHandoff ? EndingCreditsCatalog.title : "인계 기록"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(.black, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
@@ -1162,24 +1179,26 @@ private struct BossNarrativeView: View {
             Button(action: advance) {
                 ZStack {
                     GeometryReader { proxy in
-                        if sequence == .towerHandoff {
-                            ZStack {
-                                Color.black
-                                VStack(spacing: 20) {
-                                    Text("다음 탑").font(.title2)
-                                    Text("제10층").font(.system(size: 64, weight: .light, design: .serif))
-                                }
-                                .foregroundStyle(DAColor.gold)
-                                .frame(width: proxy.size.width, height: proxy.size.height * 0.65)
-                            }
-                        } else {
-                            Image(sequence.backgroundAsset)
+                        Image(decorative: sequence.backgroundAsset)
                             .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            // All narrative artwork shares the original 8F/9F 4:3 composition.
-                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .center)
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height)
                             .clipped()
-                        }
+                            .overlay {
+                                if sequence == .towerHandoff {
+                                    ZStack {
+                                        Color.black.opacity(0.32)
+                                        VStack(spacing: 20) {
+                                            Text("다음 탑").font(.title2)
+                                            Text("제10층").font(.system(size: 64, weight: .light, design: .serif))
+                                        }
+                                        .foregroundStyle(DAColor.gold)
+                                        .shadow(color: .black, radius: 4)
+                                        .frame(width: proxy.size.width, height: proxy.size.height * 0.65)
+                                    }
+                                }
+                            }
+                            .allowsHitTesting(false)
                     }
                     .background(.black)
 

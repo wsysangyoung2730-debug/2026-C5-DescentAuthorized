@@ -58,6 +58,10 @@ struct GameProgressionController: Sendable {
         }
     }
 
+    mutating func updateActOne(_ state: ActOneProgress) {
+        progress.actOne = state
+    }
+
     // MARK: - 7–5F extension foundation
 
     /// The completed 8F save remains the compatibility anchor for the extension.

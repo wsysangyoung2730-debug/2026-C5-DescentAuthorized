@@ -66,3 +66,50 @@ struct GameCenterDashboardView: UIViewControllerRepresentable {
         }
     }
 }
+
+struct ActOneLeaderboardButton: View {
+    @EnvironmentObject private var gameCenter: GameCenterManager
+    @State private var isOpening = false
+    @State private var message: String?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Button {
+                message = nil
+                if gameCenter.isAuthenticated {
+                    isOpening = true
+                } else {
+                    message = "순위표를 보려면 기기 설정에서 Game Center 로그인을 확인해 주세요."
+                    gameCenter.authenticate(force: true)
+                }
+            } label: {
+                Label("Game Center 순위표", systemImage: "trophy")
+            }
+            .buttonStyle(.bordered)
+            .disabled(isOpening)
+
+            if let message {
+                Text(message)
+                    .font(.caption)
+                    .multilineTextAlignment(.center)
+            } else if gameCenter.hasPendingActOneClearTime {
+                Text("이 계정의 최단 기록을 전송 대기 중입니다.")
+                    .font(.caption)
+            }
+        }
+        .onChange(of: gameCenter.isAuthenticated) { _, isAuthenticated in
+            if isAuthenticated {
+                message = nil
+            }
+        }
+        .task(id: isOpening) {
+            guard isOpening else { return }
+            defer { isOpening = false }
+            do {
+                try await gameCenter.openActOneLeaderboard()
+            } catch {
+                if !Task.isCancelled { message = error.localizedDescription }
+            }
+        }
+    }
+}

@@ -197,6 +197,12 @@ struct PauseMenuView: View {
             }
             .padding(.vertical, 2)
 
+            if gameSession.progress.actOne.run != nil && gameSession.currentActOneClear == nil {
+                Text("체크포인트로 이동하면 이번 회차의 완주 시간 측정이 종료됩니다.")
+                    .font(.footnote)
+                    .foregroundStyle(PausePalette.gold)
+                    .multilineTextAlignment(.center)
+            }
             HStack(spacing: 12) {
                 Button {
                     gameFeedback.playInterface(.back, settings: appSettings.settings)

@@ -6,6 +6,8 @@ import UIKit
 @MainActor
 protocol GameAchievementReporting: AnyObject {
     func submit(_ updates: [GameAchievementUpdate], learnedSpells: Set<SpellID>)
+    var leaderboardPlayerID: String? { get }
+    func submitActOneClearTime(_ centiseconds: Int, for playerID: String)
 }
 
 enum GameCenterAuthenticationState: Equatable {
@@ -30,6 +32,10 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
     private let ledgerKey: String
     private var ledger: GameAchievementLedger
     private var reportQueue = GameAchievementReportQueue()
+    @Published private var clearTimes: ActOneClearTimeLedger
+    private let clearTimesKey = "game-center.act-one-clear-times.v1"
+    private var clearTimeInFlight: ActOneClearTimeLedger.Submission?
+    private var retryClearTimeAfterReport = false
     private var pathMonitor: NWPathMonitor?
     private var isApplicationActive = true
     private var didInstallAuthenticationHandler = false
@@ -40,6 +46,9 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
     ) {
         self.defaults = defaults
         self.ledgerKey = ledgerKey
+        clearTimes = defaults.data(forKey: clearTimesKey)
+            .flatMap { try? JSONDecoder().decode(ActOneClearTimeLedger.self, from: $0) }
+            ?? ActOneClearTimeLedger()
         if let data = defaults.data(forKey: ledgerKey),
            let restoredLedger = try? JSONDecoder().decode(
                GameAchievementLedger.self,
@@ -76,7 +85,7 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
     func authenticate(force: Bool = false) {
         startNetworkMonitoringIfNeeded()
         if didInstallAuthenticationHandler && !force {
-            flushPendingAchievements()
+            flushPendingReports()
             return
         }
 
@@ -129,7 +138,7 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
         monitor.pathUpdateHandler = { [weak self] path in
             guard path.status == .satisfied else { return }
             Task { @MainActor in
-                self?.flushPendingAchievements()
+                self?.flushPendingReports()
             }
         }
         pathMonitor = monitor
@@ -162,10 +171,10 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
             displayName: GKLocalPlayer.local.displayName
         )
         lastSyncError = nil
-        flushPendingAchievements()
+        flushPendingReports()
     }
 
-    private var authenticatedPlayerID: String? {
+    var leaderboardPlayerID: String? {
         guard GKLocalPlayer.local.isAuthenticated,
               GKLocalPlayer.local.scopedIDsArePersistent() else { return nil }
         let id = GKLocalPlayer.local.gamePlayerID
@@ -174,7 +183,7 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
 
     private func flushPendingAchievements() {
         guard isApplicationActive,
-              let playerID = authenticatedPlayerID,
+              let playerID = leaderboardPlayerID,
               let batch = reportQueue.begin(for: playerID, ledger: ledger) else { return }
         lastSyncError = nil
         let achievements = batch.updates.map { update in
@@ -198,7 +207,7 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
         guard let completion = reportQueue.finish(
             batch,
             succeeded: error == nil,
-            currentPlayerID: authenticatedPlayerID,
+            currentPlayerID: leaderboardPlayerID,
             ledger: &ledger
         ) else { return }
         persistLedger()
@@ -206,8 +215,90 @@ final class GameCenterManager: ObservableObject, GameAchievementReporting {
         if completion.shouldRetry { flushPendingAchievements() }
     }
 
+    var hasPendingActOneClearTime: Bool {
+        guard let playerID = leaderboardPlayerID else { return false }
+        return clearTimes.pending(for: playerID) != nil
+    }
+
+    func submitActOneClearTime(_ centiseconds: Int, for playerID: String) {
+        guard clearTimes.record(centiseconds, for: playerID) else { return }
+        persistClearTimes()
+        if playerID == leaderboardPlayerID { flushPendingClearTime() }
+    }
+
+    func openActOneLeaderboard() async throws {
+        guard let playerID = leaderboardPlayerID else { throw LeaderboardAccessError.authentication }
+        flushPendingClearTime()
+        let boards: [GKLeaderboard]
+        do {
+            boards = try await GKLeaderboard.loadLeaderboards(IDs: [ActOneLeaderboard.identifier])
+        } catch {
+            throw LeaderboardAccessError.connection
+        }
+        try Task.checkCancellation()
+        guard isApplicationActive, playerID == leaderboardPlayerID else {
+            throw LeaderboardAccessError.authentication
+        }
+        guard boards.contains(where: { $0.baseLeaderboardID == ActOneLeaderboard.identifier }) else {
+            throw LeaderboardAccessError.unavailable
+        }
+        GKAccessPoint.shared.trigger(
+            leaderboardID: ActOneLeaderboard.identifier, playerScope: .global, timeScope: .allTime,
+            handler: nil
+        )
+    }
+
+    private func flushPendingReports() {
+        flushPendingAchievements()
+        flushPendingClearTime()
+    }
+
+    private func flushPendingClearTime() {
+        guard isApplicationActive, let playerID = leaderboardPlayerID,
+              let submission = clearTimes.pending(for: playerID) else { return }
+        guard clearTimeInFlight == nil else {
+            retryClearTimeAfterReport = true
+            return
+        }
+        clearTimeInFlight = submission
+        GKLeaderboard.submitScore(
+            submission.centiseconds, context: 0, player: GKLocalPlayer.local,
+            leaderboardIDs: [ActOneLeaderboard.identifier]
+        ) { [weak self] error in
+            Task { @MainActor in
+                guard let self, self.clearTimeInFlight == submission else { return }
+                self.clearTimeInFlight = nil
+                if error == nil {
+                    self.clearTimes.acknowledge(submission)
+                    self.persistClearTimes()
+                }
+                let shouldRetry = error == nil || self.retryClearTimeAfterReport
+                    || self.leaderboardPlayerID != submission.playerID
+                self.retryClearTimeAfterReport = false
+                if shouldRetry { self.flushPendingClearTime() }
+            }
+        }
+    }
+
+    private func persistClearTimes() {
+        guard let data = try? JSONEncoder().encode(clearTimes) else { return }
+        defaults.set(data, forKey: clearTimesKey)
+    }
+
     private func persistLedger() {
         guard let data = try? JSONEncoder().encode(ledger) else { return }
         defaults.set(data, forKey: ledgerKey)
+    }
+}
+
+private enum LeaderboardAccessError: LocalizedError {
+    case authentication, unavailable, connection
+
+    var errorDescription: String? {
+        switch self {
+        case .authentication: "Game Center에 다시 연결한 뒤 순위표를 열어 주세요."
+        case .connection: "순위표를 불러오지 못했습니다. 연결 상태를 확인한 뒤 다시 시도해 주세요."
+        case .unavailable: "제1막 순위표를 아직 불러올 수 없습니다. 나중에 다시 시도해 주세요."
+        }
     }
 }

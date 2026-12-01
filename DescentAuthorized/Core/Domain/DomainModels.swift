@@ -501,7 +501,7 @@ struct SpellMastery: Codable, Equatable, Sendable {
 }
 
 struct GameProgress: Codable, Equatable, Sendable {
-    static let currentSaveVersion = 7
+    static let currentSaveVersion = 8
 
     var saveVersion: Int
     var currentFloor: FloorID
@@ -539,6 +539,7 @@ struct GameProgress: Codable, Equatable, Sendable {
     var lowerRewardChoices: [String: String] = [:]
     var completedLowerRewardSites: Set<String> = []
     var isDemoComplete: Bool
+    var actOne = ActOneProgress()
 
     init(
         saveVersion: Int,
@@ -631,6 +632,7 @@ struct GameProgress: Codable, Equatable, Sendable {
         case checkpointRewardChoices
         case lowerRewardOffers, lowerRewardChoices, completedLowerRewardSites
         case isDemoComplete
+        case actOne
     }
 
     init(from decoder: Decoder) throws {
@@ -680,6 +682,7 @@ struct GameProgress: Codable, Equatable, Sendable {
         ) ?? []
         selectedRewardIDs = try container.decodeIfPresent([String].self, forKey: .selectedRewardIDs) ?? []
         isDemoComplete = try container.decodeIfPresent(Bool.self, forKey: .isDemoComplete) ?? false
+        actOne = try container.decodeIfPresent(ActOneProgress.self, forKey: .actOne) ?? ActOneProgress()
 
         if let decodedProgress = try container.decodeIfPresent(
             TutorialProgress.self,
@@ -732,5 +735,6 @@ struct GameProgress: Codable, Equatable, Sendable {
         try container.encode(lowerRewardChoices, forKey: .lowerRewardChoices)
         try container.encode(completedLowerRewardSites, forKey: .completedLowerRewardSites)
         try container.encode(isDemoComplete, forKey: .isDemoComplete)
+        if actOne != ActOneProgress() { try container.encode(actOne, forKey: .actOne) }
     }
 }

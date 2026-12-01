@@ -522,7 +522,7 @@ struct SettingsView: View {
                     )
                     privacyParagraph(
                         title: "선택 기능 · Game Center",
-                        text: "Game Center에 연결하지 않아도 게임을 이용할 수 있습니다. 연결하면 업적과 달성률을 Apple에 보고합니다. 앱은 연결 상태를 보여주기 위해 표시 이름을 사용하며, 중복 보고를 줄이기 위해 이 게임의 계정 식별자와 업적 동기화 기록을 기기에 저장합니다. 기기의 Game Center 설정에서 로그아웃하거나 활동 공유 범위를 변경할 수 있습니다. Apple이 처리하는 정보에는 Apple의 정책이 적용됩니다."
+                        text: "Game Center에 연결하지 않아도 게임을 이용할 수 있습니다. 연결하면 업적과 달성률을 Apple에 보고하며, 순위표에 등록할 수 있는 제1막 최단 클리어 시간을 해당 계정으로 전송합니다. 앱은 연결 상태를 보여주기 위해 표시 이름을 사용하며, 중복 보고를 줄이기 위해 이 게임의 계정 식별자, 업적 동기화 기록, 계정별 최단 시간과 전송 상태를 기기에 저장합니다. 기기의 Game Center 설정에서 로그아웃하거나 활동 공유 범위를 변경할 수 있습니다. Apple이 처리하는 정보에는 Apple의 정책이 적용됩니다."
                     )
                     if let url = URL(string: "https://www.apple.com/legal/privacy/data/ko/game-center/") {
                         Link(destination: url) {
