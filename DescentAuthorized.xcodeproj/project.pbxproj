@@ -12,6 +12,7 @@
 		4A46BF239F775ABBFF36CCAC /* ActOneRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62FB6822E8B45E99856526A /* ActOneRecords.swift */; };
 		176D75A5FFB7F2059C154621 /* FloorSevenTourMovement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98801EF7D419F6C65F001FC5 /* FloorSevenTourMovement.swift */; };
 		ED5E773C2487434AFE6E2C37 /* FloorSevenTourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85226713941D52289EAE6AE2 /* FloorSevenTourView.swift */; };
+		DF79E683E6DCFD1E400F4248 /* PostgameViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = ADCC981F13D29EA4064ACC84 /* PostgameViews.swift */; };
 		C21600000000000000000001 /* NarrativeCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21600000000000000000002 /* NarrativeCompletion.swift */; };
 		C21400000000000000000001 /* DescentSealPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21400000000000000000002 /* DescentSealPresentation.swift */; };
 		C21100000000000000000001 /* BossRoomSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21100000000000000000002 /* BossRoomSweep.swift */; };
@@ -131,6 +132,7 @@
 		C62FB6822E8B45E99856526A /* ActOneRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Game/ActOneRecords.swift"; sourceTree = SOURCE_ROOT; };
 		98801EF7D419F6C65F001FC5 /* FloorSevenTourMovement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/FloorSevenTourMovement.swift"; sourceTree = SOURCE_ROOT; };
 		85226713941D52289EAE6AE2 /* FloorSevenTourView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Features/Tour/FloorSevenTourView.swift"; sourceTree = SOURCE_ROOT; };
+		ADCC981F13D29EA4064ACC84 /* PostgameViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Features/Home/PostgameViews.swift"; sourceTree = SOURCE_ROOT; };
 		C21600000000000000000002 /* NarrativeCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/NarrativeCompletion.swift"; sourceTree = SOURCE_ROOT; };
 		C21400000000000000000002 /* DescentSealPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/DescentSealPresentation.swift"; sourceTree = SOURCE_ROOT; };
 		C21100000000000000000002 /* BossRoomSweep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/BossRoomSweep.swift"; sourceTree = SOURCE_ROOT; };
@@ -279,6 +281,7 @@
 				C62FB6822E8B45E99856526A /* ActOneRecords.swift */,
 				98801EF7D419F6C65F001FC5 /* FloorSevenTourMovement.swift */,
 				85226713941D52289EAE6AE2 /* FloorSevenTourView.swift */,
+				ADCC981F13D29EA4064ACC84 /* PostgameViews.swift */,
 				C21600000000000000000002 /* NarrativeCompletion.swift */,
 				C21100000000000000000002 /* BossRoomSweep.swift */,
 				C21100000000000000000004 /* BossRoomSweepTracks.json */,
@@ -636,6 +639,7 @@
 				4A46BF239F775ABBFF36CCAC /* ActOneRecords.swift in Sources */,
 				176D75A5FFB7F2059C154621 /* FloorSevenTourMovement.swift in Sources */,
 				ED5E773C2487434AFE6E2C37 /* FloorSevenTourView.swift in Sources */,
+				DF79E683E6DCFD1E400F4248 /* PostgameViews.swift in Sources */,
 				C21600000000000000000001 /* NarrativeCompletion.swift in Sources */,
 				C21100000000000000000001 /* BossRoomSweep.swift in Sources */,
 				8BC69DD738E24D3313DA17C1 /* RealityCombatEffectLibrary.swift in Sources */,

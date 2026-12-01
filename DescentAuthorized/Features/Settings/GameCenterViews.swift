@@ -69,7 +69,6 @@ struct GameCenterDashboardView: UIViewControllerRepresentable {
 
 struct ActOneLeaderboardButton: View {
     @EnvironmentObject private var gameCenter: GameCenterManager
-    @State private var waitingForLogin = false
     @State private var isOpening = false
     @State private var message: String?
 
@@ -80,14 +79,14 @@ struct ActOneLeaderboardButton: View {
                 if gameCenter.isAuthenticated {
                     isOpening = true
                 } else {
-                    waitingForLogin = true
+                    message = "순위표를 보려면 기기 설정에서 Game Center 로그인을 확인해 주세요."
                     gameCenter.authenticate(force: true)
                 }
             } label: {
-                Label("제1막 최단 시간 순위표", systemImage: "list.number")
+                Label("Game Center 순위표", systemImage: "trophy")
             }
             .buttonStyle(.bordered)
-            .disabled(isOpening || waitingForLogin)
+            .disabled(isOpening)
 
             if let message {
                 Text(message)
@@ -98,17 +97,9 @@ struct ActOneLeaderboardButton: View {
                     .font(.caption)
             }
         }
-        .onChange(of: gameCenter.authenticationState) { _, state in
-            guard waitingForLogin else { return }
-            switch state {
-            case .authenticated:
-                waitingForLogin = false
-                isOpening = true
-            case .unavailable:
-                waitingForLogin = false
-                message = "Game Center에 연결하면 다른 플레이어의 기록을 볼 수 있습니다."
-            default:
-                break
+        .onChange(of: gameCenter.isAuthenticated) { _, isAuthenticated in
+            if isAuthenticated {
+                message = nil
             }
         }
         .task(id: isOpening) {

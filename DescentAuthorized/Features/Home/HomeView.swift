@@ -7,6 +7,7 @@ struct HomeView: View {
     @EnvironmentObject private var gameSession: GameSessionStore
 
     @State private var isShowingSettings = false
+    @State private var postgameDestination: PostgameDestination?
     @State private var isPlaying = false
     @State private var isConfirmingNewGame = false
     @State private var isShowingGameSystemOverlay = false
@@ -50,6 +51,14 @@ struct HomeView: View {
                         }
                         .frame(width: viewport.size.width, height: viewport.size.height)
                         .clipped()
+                        .navigationDestination(item: $postgameDestination) { destination in
+                            switch destination {
+                            case .records:
+                                ActOneRecordsView()
+                            case .floors:
+                                TourFloorSelectionView()
+                            }
+                        }
                         .toolbar(isPlaying && !playable ? .hidden : .automatic, for: .navigationBar)
                     }
                     .transition(.opacity)
@@ -191,6 +200,7 @@ struct HomeView: View {
     private var homeContent: some View {
         GeometryReader { proxy in
             let menuButtonWidth = min(max(proxy.size.width * 0.23, 240), 325, max(1, proxy.size.width - 32))
+            let showsPostgame = gameSession.actOneRecords.hasCleared
 
             ZStack {
                 Image("HomeMainBackground")
@@ -205,7 +215,7 @@ struct HomeView: View {
                     endPoint: .bottom
                 )
 
-                VStack(spacing: 12) {
+                VStack(spacing: showsPostgame ? 4 : 12) {
                     Spacer()
 
                     if gameSession.hasSavedProgress {
@@ -235,8 +245,17 @@ struct HomeView: View {
                         }
                     }
 
+                    if showsPostgame {
+                        HStack(spacing: 12) {
+                            postgameButton("클리어 기록", icon: "trophy", destination: .records)
+                            postgameButton("층 탐방", icon: "location.north.circle", destination: .floors)
+                        }
+                        .frame(maxWidth: min(proxy.size.width - 32, menuButtonWidth * 1.5))
+                        .padding(.horizontal, 16)
+                    }
                     Spacer()
-                        .frame(height: max(proxy.size.height * 0.11, 58))
+                        .frame(height: showsPostgame ? max(proxy.safeAreaInsets.bottom, 18)
+                               : max(proxy.size.height * 0.11, 58))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -261,7 +280,7 @@ struct HomeView: View {
             }
             Button("취소", role: .cancel) {}
         } message: {
-            Text("기존 게임 진행과 습득 주문이 초기화되며 되돌릴 수 없습니다. 불러오지 못해 보관 중인 저장도 삭제됩니다. 설정과 Game Center 업적은 유지됩니다.")
+            Text("기존 게임 진행과 습득 주문이 초기화되며 되돌릴 수 없습니다. 불러오지 못해 보관 중인 저장도 삭제됩니다. 정상 저장된 클리어 기록과 층 탐방 해금, 설정과 Game Center 업적은 유지됩니다.")
         }
     }
 
@@ -271,6 +290,20 @@ struct HomeView: View {
         } else {
             beginNewGame()
         }
+    }
+
+    private func postgameButton(_ title: String, icon: String, destination: PostgameDestination) -> some View {
+        Button {
+            gameFeedback.playInterface(.select, settings: appSettings.settings)
+            postgameDestination = destination
+        } label: {
+            Label(title, systemImage: icon)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PostgameButtonStyle())
+        .accessibilityIdentifier("home.postgame.\(destination.rawValue)")
     }
 
     private func beginNewGame(replacingSavedProgress: Bool = false) {
