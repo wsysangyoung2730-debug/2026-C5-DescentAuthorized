@@ -86,6 +86,13 @@ struct EndingCreditsView: View {
             .onScrollPhaseChange { _, phase in
                 isManuallyScrolling = phase == .tracking || phase == .interacting || phase == .decelerating
             }
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .white], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 48)
+                    Color.white
+                }
+            }
             .overlay(alignment: .topTrailing) {
                 if (systemReduceMotion || appSettings.reducedMotion || isVoiceOverRunning),
                    !isSuspended, playback.maximumOffset - playback.offset > 1 {
@@ -94,6 +101,7 @@ struct EndingCreditsView: View {
             }
             .scrollDisabled(isSuspended)
             .accessibilityIdentifier("ending.credits.scroll")
+            .padding(.top, 8)
         }
         .background {
             GeometryReader { viewport in
@@ -144,8 +152,10 @@ struct EndingCreditsView: View {
                 .frame(width: 64, height: 1)
                 .accessibilityHidden(true)
             Text(EndingCreditsCatalog.creatorCredit)
-                .font(.system(size: 26, weight: .regular, design: .serif))
+                .font(.custom("SnellRoundhand-Bold", size: 36, relativeTo: .title))
                 .foregroundStyle(DAColor.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(4)
                 .accessibilityIdentifier("ending.creator")
             Button("클리어 기록 보기") {
                 gameFeedback.playInterface(.confirm, settings: appSettings.settings)

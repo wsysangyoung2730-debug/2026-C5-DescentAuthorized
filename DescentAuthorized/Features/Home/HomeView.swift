@@ -23,7 +23,6 @@ struct HomeView: View {
         GeometryReader { viewport in
             let playable = viewport.size.width >= 900 && viewport.size.height >= 600
                 && viewport.size.width > viewport.size.height
-            let gameSize = playable ? viewport.size : lastPlayableSize
 
             ZStack {
                 if isStartupReady {
@@ -39,7 +38,8 @@ struct HomeView: View {
                                             isShowingGameSystemOverlay = isPresented
                                         }
                                     )
-                                    .frame(width: gameSize.width, height: gameSize.height)
+                                    .frame(width: playable ? nil : lastPlayableSize.width,
+                                           height: playable ? nil : lastPlayableSize.height)
                                     .opacity(playable ? 1 : 0)
                                     .allowsHitTesting(playable)
                                     .accessibilityHidden(!playable)
@@ -48,7 +48,8 @@ struct HomeView: View {
                                         viewportGuidance(isPortrait: viewport.size.height >= viewport.size.width)
                                     }
                                 }
-                                .frame(width: viewport.size.width, height: viewport.size.height)
+                                .frame(width: playable ? nil : viewport.size.width,
+                                       height: playable ? nil : viewport.size.height)
                                 .clipped()
                             } else {
                                 homeContent
