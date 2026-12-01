@@ -1,25 +1,45 @@
 import Combine
 import SwiftUI
 
-extension FloorSevenTourRoom {
-    var sceneID: FloorSceneID {
-        self == .boss ? .floor07CoordinateAdministrator : .floor07CoordinateResidue
+struct TourRoomView: View {
+    let sceneID: FloorSceneID
+    let onExit: () -> Void
+
+    var body: some View {
+        if let geometry = TourGeometry.catalog[sceneID.rawValue] {
+            TourRoomStage(sceneID: sceneID, geometry: geometry, onExit: onExit)
+                .id(sceneID)
+        } else {
+            ContentUnavailableView {
+                Label("탐방 공간을 불러올 수 없습니다", systemImage: "door.left.hand.closed")
+            } actions: {
+                Button("층 선택", action: onExit)
+            }
+        }
     }
 }
 
-struct FloorSevenTourView: View {
-    var room: FloorSevenTourRoom = .residual
+private struct TourRoomStage: View {
+    let sceneID: FloorSceneID
+    let geometry: TourGeometry
     let onExit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
     @StateObject private var scene = RealitySceneController()
-    @StateObject private var input = TourInput()
+    @StateObject private var input: TourInput
     @GestureState private var stickOffset = CGSize.zero
     @State private var previousLook = CGSize.zero
 
+    init(sceneID: FloorSceneID, geometry: TourGeometry, onExit: @escaping () -> Void) {
+        self.sceneID = sceneID
+        self.geometry = geometry
+        self.onExit = onExit
+        _input = StateObject(wrappedValue: TourInput(geometry: geometry))
+    }
+
     private var roomReady: Bool {
-        scene.loadState == RealitySceneController.LoadState.ready(room.sceneID)
+        scene.loadState == RealitySceneController.LoadState.ready(sceneID)
     }
 
     var body: some View {
@@ -27,7 +47,8 @@ struct FloorSevenTourView: View {
             roomStage(size: viewport.size)
         }
         .onChange(of: roomReady, initial: true) { _, ready in
-            if ready { input.connect(to: scene, room: room) }
+            if ready { input.connect(to: scene, sceneID: sceneID, geometry: geometry) }
+            else { input.disconnect() }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             input.suspended = phase != .active
@@ -46,7 +67,7 @@ struct FloorSevenTourView: View {
 
     private func roomStage(size: CGSize) -> some View {
         ZStack {
-            RealityStageView(sceneID: room.sceneID, reducedMotion: reducedMotion,
+            RealityStageView(sceneID: sceneID, reducedMotion: reducedMotion,
                              controller: scene, onReturnToTitle: onExit)
             if roomReady {
                 Color.clear
@@ -63,7 +84,7 @@ struct FloorSevenTourView: View {
     private var controls: some View {
         VStack {
             ZStack(alignment: .center) {
-                Text(room == .boss ? "제7층 · 좌표 교정 관리자실" : "제7층 · 좌표 교정 잔류체방")
+                Text(sceneID.tourTitle)
                     .font(.system(size: 18, weight: .semibold, design: .serif))
                     .foregroundStyle(Color(red: 0.97, green: 0.86, blue: 0.66))
                     .lineLimit(1)
@@ -159,7 +180,12 @@ struct FloorSevenTourView: View {
 
 @MainActor
 private final class TourInput: ObservableObject {
-    var pose = FloorSevenTourMovement()
+    var pose: TourMovement
+
+    init(geometry: TourGeometry) {
+        pose = TourMovement(geometry: geometry)
+    }
+
     var stick = SIMD2<Float>.zero
     var suspended = false
     private var frames: (any Cancellable)?
@@ -168,24 +194,24 @@ private final class TourInput: ObservableObject {
     private var captureTask: Task<Void, Never>?
     #endif
 
-    func connect(to scene: RealitySceneController, room: FloorSevenTourRoom) {
+    func connect(to scene: RealitySceneController, sceneID: FloorSceneID, geometry: TourGeometry) {
         frames?.cancel()
-        pose = FloorSevenTourMovement(room: room)
+        pose = TourMovement(geometry: geometry)
         #if DEBUG
         if let flag = CommandLine.arguments.firstIndex(of: "-tour-qa-view"),
            CommandLine.arguments.indices.contains(flag + 1) {
             let viewpoint = CommandLine.arguments[flag + 1]
-            pose = FloorSevenTourMovement.preview(viewpoint, room: room)
+            pose = TourMovement.preview(viewpoint, geometry: geometry, sceneID: sceneID.rawValue)
             if viewpoint == "sweep" {
                 captureTask?.cancel()
                 captureTask = Task { [weak self] in
-                    await scene.captureFloorSevenTourSweep(room: room) { self?.pose = $0 }
+                    await scene.captureTourSweep(sceneID: sceneID, geometry: geometry) { self?.pose = $0 }
                 }
             }
         }
         #endif
-        frames = scene.startFloorSevenTour(room: room) { [weak self] elapsed in
-            guard let self else { return FloorSevenTourMovement(room: room) }
+        frames = scene.startTour(sceneID: sceneID, geometry: geometry) { [weak self] elapsed in
+            guard let self else { return TourMovement(geometry: geometry) }
             if !suspended { pose.advance(stick: stick, elapsed: elapsed) }
             return pose
         }

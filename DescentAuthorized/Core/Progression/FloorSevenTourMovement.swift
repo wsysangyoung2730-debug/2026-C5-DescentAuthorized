@@ -1,128 +1,249 @@
 import Foundation
 
-enum FloorSevenTourRoom: String, CaseIterable, Identifiable {
-    case residual
-    case boss
+/// XY floor coordinates and Z elevations in metres, as authored in the USD rooms.
+struct TourRect: Sendable {
+    let minX: Float
+    let minY: Float
+    let maxX: Float
+    let maxY: Float
 
-    var id: Self { self }
-
-    #if DEBUG
-    static var qaLaunchRoom: Self {
-        let arguments = CommandLine.arguments
-        guard let flag = arguments.firstIndex(of: "-tour-qa-room"),
-              arguments.indices.contains(flag + 1) else { return .residual }
-        return Self(rawValue: arguments[flag + 1]) ?? .residual
+    init(_ minX: Float, _ minY: Float, _ maxX: Float, _ maxY: Float) {
+        self.minX = minX
+        self.minY = minY
+        self.maxX = maxX
+        self.maxY = maxY
     }
-    #endif
+
+    var center: SIMD2<Float> { [(minX + maxX) / 2, (minY + maxY) / 2] }
+
+    func contains(_ point: SIMD2<Float>) -> Bool {
+        point.x >= minX && point.x <= maxX && point.y >= minY && point.y <= maxY
+    }
+
+    func touches(_ point: SIMD2<Float>, radius: Float) -> Bool {
+        let dx = max(minX - point.x, point.x - maxX, 0)
+        let dy = max(minY - point.y, point.y - maxY, 0)
+        return dx * dx + dy * dy < radius * radius
+    }
 }
 
-/// Ground coordinates are metres in the F07 USDs: x runs right, y runs into the room.
-/// The renderer converts this Z-up floor plan to RealityKit's Y-up coordinates.
-struct FloorSevenTourMovement: Equatable {
-    let room: FloorSevenTourRoom
-    private(set) var position: SIMD2<Float>
-
-    init(room: FloorSevenTourRoom = .residual) {
-        self.room = room
-        position = [0, room == .boss ? -7.8 : -7.5]
+final class TourGeometry: Decodable, Sendable {
+    struct Blocker: Sendable {
+        let area: TourRect
+        let bottom: Float
+        let top: Float
+    }
+    struct Platform: Sendable {
+        let area: TourRect
+        let height: Float
     }
 
-    private(set) var yaw: Float = 0
+    private struct Cell: Sendable {
+        var blockers: [Int] = []
+        var platforms: [Int] = []
+    }
+
+    /// Each room contains hundreds of measured wall/fixture boxes. Only the boxes
+    /// within the walker radius of the current cell need narrow-phase checks.
+    private struct Grid: Sendable {
+        let area: TourRect
+        let stride: Float
+        let columns: Int
+        let rows: Int
+        var cells: [Cell]
+
+        init(area: TourRect, blockers: [Blocker], platforms: [Platform]) {
+            self.area = area
+            let width = area.maxX - area.minX, depth = area.maxY - area.minY
+            stride = max(2.0, max(width, depth) / 96)
+            columns = max(1, Int(ceil(width / stride)))
+            rows = max(1, Int(ceil(depth / stride)))
+            cells = Array(repeating: Cell(), count: columns * rows)
+            for (index, fixture) in blockers.enumerated() {
+                register(fixture.area, index: index, slots: \.blockers)
+            }
+            for (index, surface) in platforms.enumerated() {
+                register(surface.area, index: index, slots: \.platforms)
+            }
+        }
+
+        private func column(_ x: Float) -> Int { min(columns-1, max(0, Int(((x - area.minX) / stride).rounded(.down)))) }
+        private func row(_ y: Float) -> Int { min(rows-1, max(0, Int(((y - area.minY) / stride).rounded(.down)))) }
+
+        private mutating func register(_ rect: TourRect, index: Int, slots: WritableKeyPath<Cell, [Int]>) {
+            let radius = TourMovement.radius
+            for y in row(rect.minY - radius)...row(rect.maxY + radius) {
+                for x in column(rect.minX - radius)...column(rect.maxX + radius) {
+                    cells[y * columns + x][keyPath: slots].append(index)
+                }
+            }
+        }
+
+        func cell(at point: SIMD2<Float>) -> Cell {
+            cells[row(point.y) * columns + column(point.x)]
+        }
+    }
+
+    private let grid: Grid
+    let spawn: SIMD2<Float>
+    let yaw: Float
+    let door: SIMD2<Float>?
+    let floor: Float
+    let ceiling: Float
+    let bounds: TourRect
+    let blockers: [Blocker]
+    let platforms: [Platform]
+    let inputPadIndex: Int?
+    var inputPad: Platform? { inputPadIndex.map { platforms[$0] } }
+    let shellSize: SIMD3<Float>
+    let shellCenter: SIMD3<Float>
+
+    enum CodingKeys: String, CodingKey { case spawn, yaw, door, floor, ceiling, bounds, blockers, platforms, inputPad, shell }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        func invalid(_ key: CodingKeys) -> DecodingError {
+            .dataCorruptedError(forKey: key, in: fields, debugDescription: "Invalid tour geometry: " + key.rawValue)
+        }
+        func numbers(_ values: [Float], count: Int, key: CodingKeys) throws -> [Float] {
+            guard values.count == count, values.allSatisfy(\.isFinite) else { throw invalid(key) }
+            return values
+        }
+        func rectangle(_ values: [Float], count: Int, key: CodingKeys) throws -> TourRect {
+            let row = try numbers(values, count: count, key: key)
+            guard row[0] < row[2], row[1] < row[3] else { throw invalid(key) }
+            return TourRect(row[0], row[1], row[2], row[3])
+        }
+
+        let start = try numbers(fields.decode([Float].self, forKey: .spawn), count: 2, key: .spawn)
+        spawn = [start[0], start[1]]
+        if let destination = try fields.decodeIfPresent([Float].self, forKey: .door) {
+            let coordinates = try numbers(destination, count: 2, key: .door)
+            door = [coordinates[0], coordinates[1]]
+        } else {
+            door = nil
+        }
+        yaw = try fields.decodeIfPresent(Float.self, forKey: .yaw) ?? 0
+        floor = try fields.decode(Float.self, forKey: .floor)
+        ceiling = try fields.decode(Float.self, forKey: .ceiling)
+        guard yaw.isFinite, floor.isFinite, ceiling.isFinite, ceiling - floor >= TourMovement.headClearance
+        else { throw invalid(.ceiling) }
+        bounds = try rectangle(fields.decode([Float].self, forKey: .bounds), count: 4, key: .bounds)
+        blockers = try fields.decode([[Float]].self, forKey: .blockers).map { row in
+            let area = try rectangle(row, count: 6, key: .blockers)
+            guard row[4] <= row[5] else { throw invalid(.blockers) }
+            return Blocker(area: area, bottom: row[4], top: row[5])
+        }
+        platforms = try fields.decode([[Float]].self, forKey: .platforms).map { row in
+            Platform(area: try rectangle(row, count: 5, key: .platforms), height: row[4])
+        }
+        grid = Grid(area: bounds, blockers: blockers, platforms: platforms)
+        inputPadIndex = try fields.decodeIfPresent(Int.self, forKey: .inputPad)
+        if let inputPadIndex, !platforms.indices.contains(inputPadIndex) { throw invalid(.inputPad) }
+        let outer = try fields.decodeIfPresent([Float].self, forKey: .shell)
+            ?? [bounds.minX - 5, bounds.minY - 5, bounds.maxX + 5, bounds.maxY + 5, floor - 1, ceiling + 1]
+        let shell = try rectangle(outer, count: 6, key: .shell)
+        guard outer[4] <= floor, outer[5] >= ceiling,
+              shell.contains([bounds.minX, bounds.minY]), shell.contains([bounds.maxX, bounds.maxY])
+        else { throw invalid(.shell) }
+        // RealityKit is Y-up and looks toward -Z. Back the measured outside faces.
+        shellSize = [shell.maxX - shell.minX + 0.40, outer[5] - outer[4] + 0.40, shell.maxY - shell.minY + 0.40]
+        shellCenter = [shell.center.x, (outer[4] + outer[5]) / 2, -shell.center.y]
+        guard support(at: spawn, from: floor) != nil else { throw invalid(.spawn) }
+    }
+
+    static let catalog: [String: TourGeometry] = {
+        #if SWIFT_PACKAGE
+        let bundle = Bundle.module
+        #else
+        let bundle = Bundle.main
+        #endif
+        guard let url = bundle.url(forResource: "TourRoomGeometry", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        // Decode independently: one invalid floor must not remove the other available rooms.
+        struct Entry: Decodable {
+            let geometry: TourGeometry?
+            init(from decoder: Decoder) { geometry = try? TourGeometry(from: decoder) }
+        }
+        let entries = try? JSONDecoder().decode([String: Entry].self, from: data)
+        return entries?.compactMapValues(\.geometry) ?? [:]
+    }()
+
+    /// Select a reachable surface underfoot, then check the player's full body against the room.
+    /// An upper gallery can be crossed underneath if there is enough headroom.
+    fileprivate func support(at point: SIMD2<Float>, from previous: Float) -> Float? {
+        guard bounds.contains(point) else { return nil }
+        let cell = grid.cell(at: point)
+        var support = floor
+        for index in cell.platforms {
+            let platform = platforms[index]
+            if platform.area.contains(point), platform.height <= previous + TourMovement.maximumStep + 0.001 {
+                support = max(support, platform.height)
+            }
+        }
+        let head = support + TourMovement.headClearance
+        guard previous - support <= TourMovement.maximumStep + 0.001, head <= ceiling else { return nil }
+        for index in cell.platforms {
+            let platform = platforms[index]
+            if platform.height < head + 0.10 && platform.height > support + TourMovement.maximumStep + 0.001
+                && platform.area.touches(point, radius: TourMovement.radius) {
+                return nil
+            }
+        }
+        for index in cell.blockers {
+            let blocker = blockers[index]
+            if blocker.top > support + 0.015 && blocker.bottom < head
+                && blocker.area.touches(point, radius: TourMovement.radius) { return nil }
+        }
+        return support
+    }
+
+    fileprivate func hitsOverhang(at point: SIMD2<Float>, above clearance: Float, below head: Float) -> Bool {
+        let cell = grid.cell(at: point)
+        return cell.blockers.contains {
+            let blocker = blockers[$0]
+            return blocker.bottom >= clearance && blocker.bottom <= head
+                && blocker.area.touches(point, radius: TourMovement.radius)
+        } || cell.platforms.contains {
+            let surface = platforms[$0]
+            return surface.height > clearance && surface.height - 0.10 < head
+                && surface.area.touches(point, radius: TourMovement.radius)
+        }
+    }
+}
+
+struct TourMovement: Equatable {
+    let geometry: TourGeometry
+    private(set) var position: SIMD2<Float>
+    private(set) var yaw: Float
     private(set) var pitch: Float = 0
+    private(set) var groundHeight: Float
+    private var viewGround: Float
+    var cameraHeight: Float { viewGround + Self.eyeHeight }
+
     static let eyeHeight: Float = 1.65
+    static let headClearance: Float = 1.82
+    static let maximumStep: Float = 0.55
     static let maximumPitch: Float = .pi / 5
     static let speed: Float = 2.9
-    private static let clearance: Float = 0.40
+    fileprivate static let radius: Float = 0.40
+    private static let verticalSpeed: Float = 2.4
 
-    struct Footprint {
-        let x: ClosedRange<Float>
-        let y: ClosedRange<Float>
-
-        init(_ x: ClosedRange<Float>, _ y: ClosedRange<Float>) {
-            self.x = x
-            self.y = y
-        }
-
-        func intersectsWalker(at point: SIMD2<Float>) -> Bool {
-            let nearestX = min(max(point.x, x.lowerBound), x.upperBound)
-            let nearestY = min(max(point.y, y.lowerBound), y.upperBound)
-            let dx = point.x - nearestX
-            let dy = point.y - nearestY
-            return dx * dx + dy * dy < clearance * clearance
-        }
+    init(geometry: TourGeometry) {
+        self.geometry = geometry
+        position = geometry.spawn
+        yaw = geometry.yaw
+        groundHeight = geometry.support(at: geometry.spawn, from: geometry.floor) ?? geometry.floor
+        viewGround = groundHeight
     }
 
-    // Ground projections measured from the authored room. The outer edge stays
-    // inside the wall ribs; the passage ends before the closed door at y=15.32.
-    private static let residualObstacles = [
-        Footprint(-11 ... -2, 11.75 ... 16.25),      // passage shoulders
-        Footprint(2 ... 11, 11.75 ... 16.25),
-        Footprint(-2.7 ... 2.7, -2.85 ... 0.65),     // input platform
-        Footprint(-1.6 ... 1.6, 3.46 ... 6.74),      // central marking instrument
-        Footprint(-2.81 ... -1.99, 4.69 ... 5.51),   // paired beacons
-        Footprint(1.99 ... 2.81, 4.69 ... 5.51),
-        Footprint(-5.50 ... -3.90, 3.85 ... 7.35),   // partitions, console and bench
-        Footprint(4.80 ... 6.40, 3.95 ... 7.45),
-        Footprint(6.29 ... 8.91, 4.70 ... 6.50),
-        Footprint(-7.75 ... -5.05, 2.95 ... 5.45),
-        Footprint(-4.44 ... -2.76, 7.95 ... 9.65),   // theodolite and reference
-        Footprint(2.23 ... 4.17, 10.29 ... 11.51),
-        Footprint(-10.38 ... -8.22, 7.92 ... 9.68),
-        Footprint(-6.92 ... -3.28, 10.85 ... 11.55),
-        Footprint(4.88 ... 8.12, 9.81 ... 11.59),
-        Footprint(-10.56 ... -8.84, -7.27 ... -4.13),
-        Footprint(8.84 ... 10.56, -7.27 ... -4.13),
-        Footprint(-9.05 ... -6.35, -1.10 ... 0.90),  // crate, rail, spool and side gate
-        Footprint(-10.31 ... -7.89, 1.04 ... 2.96),
-        Footprint(6.81 ... 9.19, -0.70 ... 1.70),
-        Footprint(9.03 ... 11.17, -1.73 ... 1.73)
-    ]
-
-    // z=0 ground-level fixtures measured from floor07_coordinate_administrator.
-    // The overhead gantries and the elevated galleries leave the floor underneath open.
-    private static let bossObstacles = [
-        Footprint(-2.70 ... 2.70, -2.85 ... 0.65),   // input platform
-        Footprint(-4.02 ... 3.98, 5.10 ... 12.56),   // boss stage
-        Footprint(-2.80 ... 2.80, 12.61 ... 18.19),  // gyroscopic anchor
-        Footprint(-4.15 ... 4.15, 17.88 ... 18.72),  // reference gate
-        Footprint(-6.76 ... -3.04, 14.26 ... 17.94), // calibration gantries
-        Footprint(3.04 ... 6.76, 14.26 ... 17.94),
-        Footprint(-7.15 ... -4.25, 8.04 ... 9.36),   // phase prisms
-        Footprint(5.04 ... 6.36, 7.25 ... 10.15),
-        Footprint(-6.76 ... -4.64, 5.63 ... 6.97),   // axis totems
-        Footprint(4.64 ... 6.76, 5.63 ... 6.97),
-        Footprint(-10.90 ... -8.50, -6.54 ... -2.52), // gallery stairs
-        Footprint(8.50 ... 10.90, -6.54 ... -2.52),
-        Footprint(-10.31 ... -9.09, -8.70 ... -6.50), // entrance cabinets
-        Footprint(9.09 ... 10.31, -8.70 ... -6.50),
-        Footprint(-11.04 ... -9.76, -1.17 ... 0.57),  // side survey rack
-        Footprint(-11.13 ... -9.67, 2.90 ... 5.10),   // sample crate
-        Footprint(-8.70 ... -5.70, 0.84 ... 3.76),    // reward stand
-        Footprint(9.25 ... 11.55, 0.75 ... 3.25),     // projector
-        Footprint(9.45 ... 11.35, 5.37 ... 7.23),     // cable cart
-        Footprint(-10.46 ... -8.14, 10.39 ... 12.01), // console
-        Footprint(-10.52 ... -8.38, 16.02 ... 17.58), // rear rack
-        Footprint(7.34 ... 9.36, 9.52 ... 11.90),     // descent pedestal
-        Footprint(7.65 ... 9.05, 12.13 ... 13.47),    // descent stele
-        Footprint(10.28 ... 11.32, 13.28 ... 14.32),  // seal warning
-        Footprint(6.37 ... 10.33, 15.73 ... 16.75)    // closed descent door
-    ] + [-10.50, 10.50].flatMap { (x: Float) in
-        [-2, 2, 6].map { (y: Float) in Footprint((x - 0.22)...(x + 0.22), (y - 0.30)...(y + 0.30)) }
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.geometry === rhs.geometry && lhs.position == rhs.position && lhs.yaw == rhs.yaw
+            && lhs.pitch == rhs.pitch && lhs.viewGround == rhs.viewGround && lhs.groundHeight == rhs.groundHeight
     }
 
-    static func canStand(at point: SIMD2<Float>, in room: FloorSevenTourRoom = .residual) -> Bool {
-        let insideWalls: Bool
-        let obstacles: [Footprint]
-        switch room {
-        case .residual:
-            insideWalls = (-10.05 ... 10.05).contains(point.x) && (-8.50 ... 14.86).contains(point.y)
-            obstacles = residualObstacles
-        case .boss:
-            // Inside the projecting wall rib feet and the front/rear wall faces.
-            insideWalls = (-10.95 ... 10.95).contains(point.x) && (-8.60 ... 18.38).contains(point.y)
-            obstacles = bossObstacles
-        }
-        return insideWalls && !obstacles.contains { $0.intersectsWalker(at: point) }
+    func canStand(at point: SIMD2<Float>) -> Bool {
+        geometry.support(at: point, from: groundHeight) != nil
     }
 
     mutating func look(horizontal: Float, vertical: Float) {
@@ -131,39 +252,57 @@ struct FloorSevenTourMovement: Equatable {
         pitch = min(max(pitch + vertical, -Self.maximumPitch), Self.maximumPitch)
     }
 
-    /// Resolving each axis independently lets a diagonal input slide along walls.
     mutating func advance(stick: SIMD2<Float>, elapsed: TimeInterval) {
         guard elapsed.isFinite, elapsed > 0, stick.x.isFinite, stick.y.isFinite else { return }
+        let time = Float(min(elapsed, 0.10))
         let magnitude = hypot(stick.x, stick.y)
-        guard magnitude > 0 else { return }
         let input = stick / max(1, magnitude)
         let forward = SIMD2<Float>(sin(yaw), cos(yaw))
         let right = SIMD2<Float>(forward.y, -forward.x)
-        let delta = (right * input.x + forward * input.y)
-            * (Self.speed * Float(min(elapsed, 0.10)))
-        // A slow rendering frame cannot jump over even a thin prop or a corner.
-        let steps = max(1, Int(ceil(hypot(delta.x, delta.y) / 0.06)))
-        let step = delta / Float(steps)
-        for _ in 0..<steps {
-            let candidateX = SIMD2<Float>(position.x + step.x, position.y)
-            if Self.canStand(at: candidateX, in: room) { position = candidateX }
-            let candidateY = SIMD2<Float>(position.x, position.y + step.y)
-            if Self.canStand(at: candidateY, in: room) { position = candidateY }
+        let delta = (right * input.x + forward * input.y) * (Self.speed * time)
+        // Substeps smaller than the player's radius prevent tunneling through thin props.
+        let count = max(1, Int(ceil(hypot(delta.x, delta.y) / 0.06)))
+        let step = delta / Float(count)
+        for _ in 0..<count {
+            if step.x != 0 { move(to: [position.x + step.x, position.y]) }
+            if step.y != 0 { move(to: [position.x, position.y + step.y]) }
+            let rise = Self.verticalSpeed * time / Float(count)
+            viewGround += max(-rise, min(rise, groundHeight - viewGround))
         }
+    }
+
+    private mutating func move(to point: SIMD2<Float>) {
+        guard let height = geometry.support(at: point, from: groundHeight) else { return }
+        // While a downward step settles, keep the camera clear of low overhangs.
+        if viewGround > height {
+            let head = viewGround + Self.eyeHeight + 0.08
+            if geometry.hitsOverhang(at: point, above: height + Self.headClearance, below: head) { return }
+        }
+        position = point
+        groundHeight = height
     }
 }
 
 #if DEBUG
-extension FloorSevenTourMovement {
+extension TourMovement {
     /// Exercise the same collision steps as a held joystick before capturing a QA view.
-    static func preview(_ viewpoint: String, room: FloorSevenTourRoom = .residual) -> Self {
-        var pose = Self(room: room)
+    static func preview(_ viewpoint: String, geometry: TourGeometry, sceneID: String) -> Self {
+        var pose = Self(geometry: geometry)
+        if viewpoint == "platform" {
+            pose.approachPlatform()
+            return pose
+        }
+        if !sceneID.hasPrefix("floor07_") {
+            pose.previewDirection(viewpoint)
+            return pose
+        }
+        let boss = sceneID == "floor07_coordinate_administrator"
         func walk(_ direction: SIMD2<Float>, metres: Float) {
             for _ in 0..<Int(ceil(metres / (speed / 60))) {
                 pose.advance(stick: direction, elapsed: 1.0 / 60)
             }
         }
-        if room == .boss && ["door", "diagonal"].contains(viewpoint) {
+        if boss && ["door", "diagonal"].contains(viewpoint) {
             // Take the clear eastern aisle and pass the stele before facing the door.
             walk([1, 0], metres: 7.65)
             walk([0, 1], metres: 16.1)
@@ -179,7 +318,7 @@ extension FloorSevenTourMovement {
             }
             return pose
         }
-        if room == .boss && ["left", "right"].contains(viewpoint) {
+        if boss && ["left", "right"].contains(viewpoint) {
             let side: Float = viewpoint == "left" ? -1 : 1
             // The entrance cabinets block a direct approach to the outer side walls.
             if viewpoint == "left" {
@@ -221,6 +360,113 @@ extension FloorSevenTourMovement {
             break
         }
         return pose
+    }
+
+    private mutating func walkWorld(_ direction: SIMD2<Float>, distance: Float) {
+        guard distance > 0 else { return }
+        let length = hypot(direction.x, direction.y)
+        guard length > 0 else { return }
+        let unit = direction / length
+        let local = SIMD2<Float>(unit.x * cos(yaw) - unit.y * sin(yaw), unit.x * sin(yaw) + unit.y * cos(yaw))
+        var remaining = distance
+        while remaining > 0.0001 {
+            let step = min(remaining, 0.145)
+            advance(stick: local, elapsed: TimeInterval(step / Self.speed))
+            remaining -= step
+        }
+    }
+
+    private mutating func previewDirection(_ name: String) {
+        let forward = SIMD2<Float>(sin(yaw), cos(yaw))
+        let right = SIMD2<Float>(forward.y, -forward.x)
+        let reach = max(geometry.bounds.maxX - geometry.bounds.minX, geometry.bounds.maxY - geometry.bounds.minY)
+        switch name {
+        case "left", "right":
+            let sign: Float = name == "left" ? -1 : 1
+            walkWorld(right * sign, distance: reach)
+            look(horizontal: -sign * .pi / 2, vertical: 0)
+        case "back":
+            walkWorld(-forward, distance: reach)
+            look(horizontal: .pi, vertical: 0)
+        case "door":
+            let start = self
+            let target = geometry.door ?? (position + forward * reach)
+            let direction = target - position
+            walkWorld(direction, distance: hypot(direction.x, direction.y))
+            if geometry.door != nil, hypot(position.x - target.x, position.y - target.y) > 1.1 {
+                self = start.search(toward: target, initialBest: self) { pose in
+                    hypot(pose.position.x - target.x, pose.position.y - target.y) < 0.75
+                }
+            }
+            let rest = target - position
+            look(horizontal: atan2(rest.x, rest.y) - yaw, vertical: 0)
+        case "diagonal":
+            walkWorld(right - forward, distance: reach)
+            look(horizontal: .pi * 0.75, vertical: 0)
+        case "pitch-up", "pitch-down":
+            walkWorld(right, distance: 1.5)
+            look(horizontal: -.pi / 4, vertical: name == "pitch-up" ? .pi : -.pi)
+        default: break
+        }
+    }
+
+    private mutating func approachPlatform() {
+        guard let pad = geometry.inputPad else { return }
+        let start = self
+        func reached(_ pose: Self) -> Bool {
+            pad.area.contains(pose.position) && abs(pose.groundHeight - pad.height) < 0.001
+        }
+        func settled(_ candidate: Self) -> Self {
+            var result = candidate
+            for _ in 0..<5 { result.advance(stick: .zero, elapsed: 0.10) }
+            return result
+        }
+        // The QA viewpoint targets the room's actual magic input board.
+        var direct = start
+        let direction = pad.area.center - start.position
+        direct.walkWorld(direction, distance: hypot(direction.x, direction.y))
+        if reached(direct) {
+            self = settled(direct)
+            return
+        }
+        // A cupboard or wall can block the direct route.
+        let candidate = start.search(toward: pad.area.center, initialBest: direct, reached: reached)
+        if reached(candidate) { self = settled(candidate) }
+    }
+
+    /// Debug evidence follows a physically reachable path. Score grid positions by
+    /// their distance to the requested target, retaining the closest achievable pose.
+    private func search(toward target: SIMD2<Float>, initialBest: Self, reached: (Self) -> Bool) -> Self {
+        let spacing: Float = 0.28
+        func distance(_ pose: Self) -> Float { hypot(pose.position.x - target.x, pose.position.y - target.y) }
+        var best = initialBest
+        var bestDistance = distance(best)
+        var bucket = Int(distance(self) / spacing)
+        var frontier = [bucket: [self]]
+        var remaining = 1
+        var visited: Set<SIMD3<Int32>> = [[0, 0, Int32((groundHeight * 100).rounded())]]
+        let directions: [SIMD2<Float>] = [[0, 1], [1, 0], [-1, 0], [0, -1]]
+        while remaining > 0 && visited.count < 35_000 {
+            guard let current = frontier[bucket]?.popLast() else { bucket += 1; continue }
+            remaining -= 1
+            for direction in directions {
+                var next = current
+                next.walkWorld(direction, distance: spacing)
+                let achieved = next.position - current.position
+                guard hypot(achieved.x, achieved.y) >= spacing - 0.001 else { continue }
+                if reached(next) { return next }
+                let offset = (next.position - position) / spacing
+                let key = SIMD3<Int32>(Int32(offset.x.rounded()), Int32(offset.y.rounded()), Int32((next.groundHeight * 100).rounded()))
+                guard visited.insert(key).inserted else { continue }
+                let distance = distance(next)
+                if distance < bestDistance { bestDistance = distance; best = next }
+                let rank = Int(distance / spacing)
+                frontier[rank, default: []].append(next)
+                remaining += 1
+                bucket = min(bucket, rank)
+            }
+        }
+        return best
     }
 }
 #endif

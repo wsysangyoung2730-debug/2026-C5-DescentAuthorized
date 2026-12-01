@@ -69,11 +69,22 @@ struct DescentAuthorizedApp: App {
         #endif
     }
 
+    #if DEBUG
+    private var tourPreviewScene: FloorSceneID {
+        let arguments = ProcessInfo.processInfo.arguments
+        if let flag = arguments.firstIndex(of: "-tour-qa-scene"), arguments.indices.contains(flag + 1),
+           let sceneID = FloorSceneID(rawValue: arguments[flag + 1]) { return sceneID }
+        if let flag = arguments.firstIndex(of: "-tour-qa-room"), arguments.indices.contains(flag + 1),
+           arguments[flag + 1] == "boss" { return .floor07CoordinateAdministrator }
+        return .floor07CoordinateResidue
+    }
+    #endif
+
     @ViewBuilder private var initialView: some View {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--glyph-fidelity") { GlyphFidelityPreview() }
         else if ProcessInfo.processInfo.arguments.contains("-tour-qa-view") {
-            FloorSevenTourView(room: .qaLaunchRoom, onExit: {})
+            TourRoomView(sceneID: tourPreviewScene, onExit: {})
         }
         else if isFloor9Preview { Floor9MotionPreview() } else { HomeView() }
         #else
