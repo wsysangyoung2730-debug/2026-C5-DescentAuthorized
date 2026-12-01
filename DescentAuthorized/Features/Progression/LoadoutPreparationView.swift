@@ -399,6 +399,7 @@ struct LoadoutPreparationView: View {
                     .padding(.vertical, 2)
                 }
             }
+            .gameplayScrollHint()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .padding(14)
@@ -538,6 +539,7 @@ struct LoadoutPreparationView: View {
                 }
                 .padding(16)
             }
+            .gameplayScrollHint()
 
             Rectangle().fill(DAColor.divider).frame(height: 1)
             launchControls

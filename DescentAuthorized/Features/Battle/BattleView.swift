@@ -949,6 +949,7 @@ struct BattleView: View {
                             Color.black
                         }
                     }
+                    .gameplayScrollHint()
                     .onAppear {
                         scrollBattleLogToLatest(presentation.recentLogEntries, proxy: proxy)
                     }

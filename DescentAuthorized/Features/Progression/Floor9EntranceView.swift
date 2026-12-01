@@ -75,9 +75,7 @@ struct Floor9EntranceView: View {
             .padding(.top, 30)
             .padding(.bottom, 28)
         }
-        .overlay(alignment: .topTrailing) {
-            if !isEntryButtonVisible { EntranceScrollHint() }
-        }
+        .gameplayScrollHint(when: !isEntryButtonVisible)
         .frame(width: width)
         .frame(maxHeight: .infinity)
         .background {

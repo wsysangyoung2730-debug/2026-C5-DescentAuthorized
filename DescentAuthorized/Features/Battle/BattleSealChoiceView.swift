@@ -45,6 +45,7 @@ struct BattleSealChoiceView: View {
                     ScrollView {
                         content(width: panelWidth)
                     }
+                    .gameplayScrollHint()
                     .frame(height: availableHeight)
                 }
                 .frame(width: panelWidth)

@@ -89,7 +89,9 @@ struct ExpansionCombatStatusView: View {
                     Text(title).font(.headline).foregroundStyle(color)
                     ForEach(items) { item in statusRow(item, side: side, color: color) }
                 }.padding(18)
-            }.frame(width: 320, height: 360).background(DAColor.background)
+            }
+            .gameplayScrollHint()
+            .frame(width: 320, height: 360).background(DAColor.background)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
@@ -192,6 +194,7 @@ struct DamageResolutionOverlay: View {
                         .padding(.bottom, 2)
                     }
                     .scrollBounceBehavior(.basedOnSize)
+                    .gameplayScrollHint()
                 }
                 .padding(.horizontal, 28)
                 .padding(.vertical, 20)
