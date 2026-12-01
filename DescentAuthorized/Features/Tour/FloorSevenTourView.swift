@@ -67,8 +67,7 @@ private struct TourRoomStage: View {
 
     private func roomStage(size: CGSize) -> some View {
         ZStack {
-            RealityStageView(sceneID: sceneID, reducedMotion: reducedMotion,
-                             controller: scene, onReturnToTitle: onExit)
+            RealityStageView(sceneID: sceneID, reducedMotion: reducedMotion, controller: scene)
             if roomReady {
                 Color.clear
                     .contentShape(Rectangle())
@@ -79,33 +78,34 @@ private struct TourRoomStage: View {
                 controls
             }
         }
+        .overlay(alignment: .topTrailing) {
+            Button(action: onExit) {
+                Image(systemName: "rectangle.portrait.and.arrow.right")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundStyle(Color(red: 0.94, green: 0.87, blue: 0.74))
+                    .frame(width: 44, height: 44)
+                    .background(.black.opacity(0.72), in: Circle())
+                    .overlay { Circle().strokeBorder(.white.opacity(0.25)) }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("층 선택")
+            .accessibilityValue(scene.loadState == .loading(sceneID) ? "공간 불러오는 중" : "")
+            .padding(.trailing, 22)
+            .padding(.top, 15)
+        }
     }
 
     private var controls: some View {
         VStack {
-            ZStack(alignment: .center) {
-                Text(sceneID.tourTitle)
-                    .font(.system(size: 18, weight: .semibold, design: .serif))
-                    .foregroundStyle(Color(red: 0.97, green: 0.86, blue: 0.66))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 26)
-                    .frame(height: 46)
-                    .background { Image("PostgameBrassPlate").resizable() }
-                    .allowsHitTesting(false)
-                HStack {
-                    Spacer()
-                    Button(action: onExit) {
-                        Image(systemName: "rectangle.portrait.and.arrow.right")
-                            .font(.system(size: 18, weight: .medium))
-                            .frame(width: 44, height: 44)
-                            .background(.black.opacity(0.72), in: Circle())
-                            .overlay { Circle().strokeBorder(.white.opacity(0.25)) }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("층 선택")
-                }
-            }
+            Text(sceneID.tourTitle)
+                .font(.system(size: 18, weight: .semibold, design: .serif))
+                .foregroundStyle(Color(red: 0.97, green: 0.86, blue: 0.66))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 26)
+                .frame(height: 46)
+                .background { Image("PostgameBrassPlate").resizable() }
+                .allowsHitTesting(false)
             Spacer()
             HStack(alignment: .bottom) {
                 movementStick
