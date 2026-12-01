@@ -90,7 +90,7 @@ struct ActOneClearResultView: View {
                             .accessibilityLabel("신기록")
                             .accessibilityIdentifier("actOne.newRecord")
                     }
-                    Text(clear.previousBestCentiseconds == nil ? "제1막 첫 클리어" : "제1막 클리어")
+                    Text(clear.previousBestCentiseconds == nil ? "제1막 첫 완주 기록" : "제1막 클리어")
                         .font(.title.bold()).accessibilityAddTraits(.isHeader)
                     ActOneTimeLabel(centiseconds: clear.centiseconds)
                     if clear.isPersonalBest, let previous = clear.previousBestCentiseconds {

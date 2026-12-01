@@ -11,49 +11,16 @@ struct FloorSevenTourView: View {
     @GestureState private var stickOffset = CGSize.zero
     @State private var previousLook = CGSize.zero
 
+    private var roomReady: Bool {
+        scene.loadState == RealitySceneController.LoadState.ready(FloorSceneID.floor07CoordinateResidue)
+    }
+
     var body: some View {
         GeometryReader { viewport in
-            ZStack {
-                RealityStageView(sceneID: .floor07CoordinateResidue, reducedMotion: reducedMotion,
-                                 controller: scene, onReturnToTitle: onExit)
-                if scene.loadState == .ready(.floor07CoordinateResidue) {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .frame(width: viewport.size.width * 0.60)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                        .gesture(lookGesture(size: viewport.size))
-                        .accessibilityHidden(true)
-                    VStack {
-                        HStack {
-                            Button(action: onExit) { Label("층 선택", systemImage: "chevron.left") }
-                                .buttonStyle(.plain)
-                                .padding(12)
-                                .background(.black.opacity(0.65), in: Capsule())
-                            Spacer()
-                            Text("제7층 · 좌표 교정 구역")
-                                .font(.headline)
-                                .padding(12)
-                                .background(.black.opacity(0.65), in: Capsule())
-                        }
-                        Spacer()
-                        HStack(alignment: .bottom) {
-                            movementStick
-                            Spacer()
-                            Label("드래그로 둘러보기", systemImage: "hand.draw")
-                                .font(.caption)
-                                .padding(10)
-                                .background(.black.opacity(0.65), in: Capsule())
-                                .allowsHitTesting(false)
-                        }
-                    }
-                    .foregroundStyle(.white)
-                    .padding(22)
-                }
-            }
+            room(size: viewport.size)
         }
-        .onChange(of: scene.loadState, initial: true) { _, state in
-            guard state == .ready(.floor07CoordinateResidue) else { return }
-            input.connect(to: scene)
+        .onChange(of: roomReady, initial: true) { _, ready in
+            if ready { input.connect(to: scene) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             input.suspended = phase != .active
@@ -67,6 +34,50 @@ struct FloorSevenTourView: View {
             input.disconnect()
             scene.unload()
         }
+    }
+
+    private func room(size: CGSize) -> some View {
+        ZStack {
+            RealityStageView(sceneID: .floor07CoordinateResidue, reducedMotion: reducedMotion,
+                             controller: scene, onReturnToTitle: onExit)
+            if roomReady {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .frame(width: size.width * 0.60)
+                    .gesture(lookGesture(size: size))
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .accessibilityHidden(true)
+                controls
+            }
+        }
+    }
+
+    private var controls: some View {
+        VStack {
+            HStack {
+                Button(action: onExit) { Label("층 선택", systemImage: "chevron.left") }
+                    .buttonStyle(.plain)
+                    .padding(12)
+                    .background(.black.opacity(0.65), in: Capsule())
+                Spacer()
+                Text("제7층 · 좌표 교정 구역")
+                    .font(.headline)
+                    .padding(12)
+                    .background(.black.opacity(0.65), in: Capsule())
+            }
+            Spacer()
+            HStack(alignment: .bottom) {
+                movementStick
+                Spacer()
+                Label("드래그로 둘러보기", systemImage: "hand.draw")
+                    .font(.caption)
+                    .padding(10)
+                    .background(.black.opacity(0.65), in: Capsule())
+                    .allowsHitTesting(false)
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(22)
     }
 
     private var movementStick: some View {
