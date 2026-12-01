@@ -191,6 +191,7 @@ struct LowerFloorFlowView: View {
                             .foregroundStyle(DAColor.body)
                     }.padding(28).frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .gameplayScrollHint()
                 .background(.black.opacity(0.92))
                 .overlay {
                     Rectangle().stroke(DAColor.gold.opacity(0.4))
@@ -215,6 +216,7 @@ struct LowerFloorFlowView: View {
                     Text(body).font(.system(size: 20, design: .serif)).lineSpacing(10)
                         .foregroundStyle(DAColor.body).frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .gameplayScrollHint()
                 actionButton(button, action: action)
             }
             .padding(30).frame(maxWidth: 530)

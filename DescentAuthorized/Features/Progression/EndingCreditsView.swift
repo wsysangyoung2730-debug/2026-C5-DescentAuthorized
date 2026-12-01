@@ -86,6 +86,12 @@ struct EndingCreditsView: View {
             .onScrollPhaseChange { _, phase in
                 isManuallyScrolling = phase == .tracking || phase == .interacting || phase == .decelerating
             }
+            .overlay(alignment: .topTrailing) {
+                if (systemReduceMotion || appSettings.reducedMotion || isVoiceOverRunning),
+                   !isSuspended, playback.maximumOffset - playback.offset > 1 {
+                    GameplayScrollHint()
+                }
+            }
             .scrollDisabled(isSuspended)
             .accessibilityIdentifier("ending.credits.scroll")
         }

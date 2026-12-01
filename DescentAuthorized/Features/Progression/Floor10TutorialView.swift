@@ -258,20 +258,6 @@ struct Floor10TutorialView: View {
     }
 }
 
-struct EntranceScrollHint: View {
-    var body: some View {
-        Label("아래로 스크롤", systemImage: "arrow.down")
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(DAColor.gold)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(DAColor.background.opacity(0.94), in: Capsule())
-            .padding(.trailing, 18)
-            .padding(.top, 12)
-            .allowsHitTesting(false)
-    }
-}
-
 struct FloorEntrancePanel: View {
     @EnvironmentObject private var appSettings: AppSettings
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
@@ -364,9 +350,7 @@ struct FloorEntrancePanel: View {
             .padding(.bottom, 30)
             .frame(minHeight: min(760, viewportHeight), alignment: .top)
         }
-        .overlay(alignment: .topTrailing) {
-            if !isEntryButtonVisible { EntranceScrollHint() }
-        }
+        .gameplayScrollHint(when: !isEntryButtonVisible)
         .frame(width: width)
         .frame(maxHeight: .infinity)
         .background {

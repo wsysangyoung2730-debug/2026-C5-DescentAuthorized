@@ -355,6 +355,7 @@ struct InvestigationView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .scrollBounceBehavior(.basedOnSize)
+                        .gameplayScrollHint()
 
                         Label("조사 완료 · 기록 보존됨", systemImage: "checkmark.seal.fill")
                             .font((isCompactRecord ? Font.caption : Font.subheadline).weight(.semibold))
