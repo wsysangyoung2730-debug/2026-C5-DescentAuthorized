@@ -51,7 +51,7 @@ struct TourFloorSelectionView: View {
                 }
                 .defaultScrollAnchor(.center, for: .alignment)
                 .onChange(of: selectedFloor) { _, selected in
-                    if selected != nil && (typeSize.isAccessibilitySize || viewport.size.height < 400) {
+                    if selected != nil {
                         scroll.scrollTo("tourRooms", anchor: .bottom)
                     }
                 }

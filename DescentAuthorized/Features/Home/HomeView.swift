@@ -6,6 +6,8 @@ struct HomeView: View {
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     @State private var isShowingSettings = false
     @State private var postgameDestination: PostgameDestination?
     @State private var isPlaying = false
@@ -250,7 +252,8 @@ struct HomeView: View {
                             postgameButton("클리어 기록", icon: "trophy", destination: .records)
                             postgameButton("층 탐방", icon: "location.north.circle", destination: .floors)
                         }
-                        .frame(maxWidth: min(proxy.size.width - 32, menuButtonWidth * 1.5))
+                        .frame(maxWidth: typeSize.isAccessibilitySize ? proxy.size.width * 0.86
+                               : min(proxy.size.width - 32, menuButtonWidth * 1.5))
                         .padding(.horizontal, 16)
                     }
                     Spacer()
@@ -298,7 +301,8 @@ struct HomeView: View {
             postgameDestination = destination
         } label: {
             Label(title, systemImage: icon)
-                .lineLimit(1)
+                .lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                .fixedSize(horizontal: false, vertical: true)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
         }
