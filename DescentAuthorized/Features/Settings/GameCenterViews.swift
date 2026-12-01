@@ -85,7 +85,7 @@ struct ActOneLeaderboardButton: View {
             } label: {
                 Label("Game Center 순위표", systemImage: "trophy")
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(PostgameButtonStyle())
             .disabled(isOpening)
 
             if let message {

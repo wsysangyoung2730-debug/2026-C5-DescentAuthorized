@@ -1,0 +1,422 @@
+{
+  "residual": [
+    {
+      "cameraXYZ": [
+        0,
+        1.649999976158142,
+        7.5
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        0,
+        0,
+        -1
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "spawn",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 53.259,
+      "stdDevLuma": 28.114,
+      "imageHash": "d53d724b286f16a2c585"
+    },
+    {
+      "cameraXYZ": [
+        -10.004981994628906,
+        1.649999976158142,
+        8.466663360595703
+      ],
+      "directionError": 8.429369557916289e-08,
+      "directionXYZ": [
+        0.8660253286361694,
+        0,
+        -0.5
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "left",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 45.42,
+      "stdDevLuma": 19.303,
+      "imageHash": "689d74176ec153e47d45"
+    },
+    {
+      "cameraXYZ": [
+        10.004981994628906,
+        1.649999976158142,
+        8.466663360595703
+      ],
+      "directionError": 8.429369557916289e-08,
+      "directionXYZ": [
+        -0.8660253286361694,
+        0,
+        -0.5
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "right",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 47.807,
+      "stdDevLuma": 21.39,
+      "imageHash": "4024d0bffd59350f6ae1"
+    },
+    {
+      "cameraXYZ": [
+        3.528334856033325,
+        1.649999976158142,
+        -1.5383232831954956
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        1.5099580252808664e-07,
+        0,
+        1
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "back",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 52.307,
+      "stdDevLuma": 11.851,
+      "imageHash": "4edfd080d6403d93a484"
+    },
+    {
+      "cameraXYZ": [
+        2.2351741790771484e-08,
+        1.649999976158142,
+        -14.8299560546875
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        0,
+        0,
+        -1
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "door",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 30.374,
+      "stdDevLuma": 8.695,
+      "imageHash": "0d72d309f6c29b1c8c4e"
+    },
+    {
+      "cameraXYZ": [
+        10.047987937927246,
+        1.649999976158142,
+        8.491127967834473
+      ],
+      "directionError": 1.1920928955078125e-07,
+      "directionXYZ": [
+        0.7071067690849304,
+        0,
+        0.70710688829422
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "diagonal",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 48.272,
+      "stdDevLuma": 5.587,
+      "imageHash": "df18e25ea5571d7fa0fd"
+    },
+    {
+      "cameraXYZ": [
+        -3.528334856033325,
+        1.649999976158142,
+        -0.039990346878767014
+      ],
+      "directionError": 1.3328003944934608e-07,
+      "directionXYZ": [
+        -0.5720614790916443,
+        0.5877853631973267,
+        -0.5720614194869995
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "pitch-up",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 57.098,
+      "stdDevLuma": 33.661,
+      "imageHash": "5866c591ef7d1718becf"
+    },
+    {
+      "cameraXYZ": [
+        -3.528334856033325,
+        1.649999976158142,
+        -0.039990346878767014
+      ],
+      "directionError": 1.3328003944934608e-07,
+      "directionXYZ": [
+        -0.5720614790916443,
+        -0.5877853631973267,
+        -0.5720614194869995
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "residual",
+      "scene": "floor07_coordinate_residue",
+      "view": "pitch-down",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 30.403,
+      "stdDevLuma": 16.273,
+      "imageHash": "35c282847c25f5d9ec12"
+    }
+  ],
+  "boss": [
+    {
+      "cameraXYZ": [
+        0,
+        1.649999976158142,
+        7.800000190734863
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        0,
+        0,
+        -1
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "spawn",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 50.59,
+      "stdDevLuma": 27.769,
+      "imageHash": "0c8dd92e0b941317d1c3"
+    },
+    {
+      "cameraXYZ": [
+        -10.923312187194824,
+        1.649999976158142,
+        -8.536643028259277
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        0.9009688496589661,
+        0,
+        -0.43388375639915466
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "left",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 43.897,
+      "stdDevLuma": 19.475,
+      "imageHash": "8738e5db556150670ef3"
+    },
+    {
+      "cameraXYZ": [
+        10.923312187194824,
+        1.649999976158142,
+        -8.343310356140137
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        -0.9009688496589661,
+        0,
+        -0.43388375639915466
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "right",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 41.655,
+      "stdDevLuma": 20.759,
+      "imageHash": "745b42df966984323362"
+    },
+    {
+      "cameraXYZ": [
+        3.528334856033325,
+        1.649999976158142,
+        -1.2383226156234741
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        1.5099580252808664e-07,
+        0,
+        1
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "back",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 45.927,
+      "stdDevLuma": 16.66,
+      "imageHash": "3e4548c8e50c6d8dfa34"
+    },
+    {
+      "cameraXYZ": [
+        8.361654281616211,
+        1.649999976158142,
+        -15.3032865524292
+      ],
+      "directionError": 0,
+      "directionXYZ": [
+        0,
+        0,
+        -1
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "door",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 18.299,
+      "stdDevLuma": 7.588,
+      "imageHash": "4d91995540a86ffb8b7b"
+    },
+    {
+      "cameraXYZ": [
+        10.923312187194824,
+        1.649999976158142,
+        -18.354389190673828
+      ],
+      "directionError": 8.429369557916289e-08,
+      "directionXYZ": [
+        0.7071067094802856,
+        0,
+        -0.70710688829422
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "diagonal",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 41.085,
+      "stdDevLuma": 7.203,
+      "imageHash": "22249113de4886fdcae2"
+    },
+    {
+      "cameraXYZ": [
+        -3.528334856033325,
+        1.649999976158142,
+        0.2600107192993164
+      ],
+      "directionError": 1.3328003944934608e-07,
+      "directionXYZ": [
+        -0.5720614790916443,
+        0.5877853631973267,
+        -0.5720614194869995
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "pitch-up",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 53.622,
+      "stdDevLuma": 27.315,
+      "imageHash": "e0971ea1cf70b775f954"
+    },
+    {
+      "cameraXYZ": [
+        -3.528334856033325,
+        1.649999976158142,
+        0.2600107192993164
+      ],
+      "directionError": 1.3328003944934608e-07,
+      "directionXYZ": [
+        -0.5720614790916443,
+        -0.5877853631973267,
+        -0.5720614194869995
+      ],
+      "insideWalkableArea": true,
+      "positionErrorMetres": 0,
+      "room": "boss",
+      "scene": "floor07_coordinate_administrator",
+      "view": "pitch-down",
+      "imageSize": [
+        2266,
+        1488
+      ],
+      "magentaPixels": 0,
+      "meanLuma": 32.552,
+      "stdDevLuma": 17.149,
+      "imageHash": "0d03a0275378cdad4969"
+    }
+  ]
+}

@@ -1,7 +1,14 @@
 import Combine
 import SwiftUI
 
+extension FloorSevenTourRoom {
+    var sceneID: FloorSceneID {
+        self == .boss ? .floor07CoordinateAdministrator : .floor07CoordinateResidue
+    }
+}
+
 struct FloorSevenTourView: View {
+    var room: FloorSevenTourRoom = .residual
     let onExit: () -> Void
 
     @Environment(\.scenePhase) private var scenePhase
@@ -12,15 +19,15 @@ struct FloorSevenTourView: View {
     @State private var previousLook = CGSize.zero
 
     private var roomReady: Bool {
-        scene.loadState == RealitySceneController.LoadState.ready(FloorSceneID.floor07CoordinateResidue)
+        scene.loadState == RealitySceneController.LoadState.ready(room.sceneID)
     }
 
     var body: some View {
         GeometryReader { viewport in
-            room(size: viewport.size)
+            roomStage(size: viewport.size)
         }
         .onChange(of: roomReady, initial: true) { _, ready in
-            if ready { input.connect(to: scene) }
+            if ready { input.connect(to: scene, room: room) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             input.suspended = phase != .active
@@ -30,15 +37,16 @@ struct FloorSevenTourView: View {
         .onChange(of: stickOffset) { _, offset in
             input.stick = SIMD2<Float>(Float(offset.width / 38), Float(-offset.height / 38))
         }
+        .statusBarHidden(true)
         .onDisappear {
             input.disconnect()
             scene.unload()
         }
     }
 
-    private func room(size: CGSize) -> some View {
+    private func roomStage(size: CGSize) -> some View {
         ZStack {
-            RealityStageView(sceneID: .floor07CoordinateResidue, reducedMotion: reducedMotion,
+            RealityStageView(sceneID: room.sceneID, reducedMotion: reducedMotion,
                              controller: scene, onReturnToTitle: onExit)
             if roomReady {
                 Color.clear
@@ -54,52 +62,85 @@ struct FloorSevenTourView: View {
 
     private var controls: some View {
         VStack {
-            HStack {
-                Button(action: onExit) { Label("층 선택", systemImage: "chevron.left") }
+            ZStack(alignment: .center) {
+                Text(room == .boss ? "제7층 · 좌표 교정 관리자실" : "제7층 · 좌표 교정 잔류체방")
+                    .font(.system(size: 18, weight: .semibold, design: .serif))
+                    .foregroundStyle(Color(red: 0.97, green: 0.86, blue: 0.66))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.horizontal, 26)
+                    .frame(height: 46)
+                    .background { Image("PostgameBrassPlate").resizable() }
+                    .allowsHitTesting(false)
+                HStack {
+                    Spacer()
+                    Button(action: onExit) {
+                        Image(systemName: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: 18, weight: .medium))
+                            .frame(width: 44, height: 44)
+                            .background(.black.opacity(0.72), in: Circle())
+                            .overlay { Circle().strokeBorder(.white.opacity(0.25)) }
+                    }
                     .buttonStyle(.plain)
-                    .padding(12)
-                    .background(.black.opacity(0.65), in: Capsule())
-                Spacer()
-                Text("제7층 · 좌표 교정 구역")
-                    .font(.headline)
-                    .padding(12)
-                    .background(.black.opacity(0.65), in: Capsule())
+                    .accessibilityLabel("층 선택")
+                }
             }
             Spacer()
             HStack(alignment: .bottom) {
                 movementStick
                 Spacer()
-                Label("드래그로 둘러보기", systemImage: "hand.draw")
-                    .font(.caption)
-                    .padding(10)
-                    .background(.black.opacity(0.65), in: Capsule())
+                Label("드래그로 시점 회전", systemImage: "hand.draw")
+                    .font(.caption.weight(.medium))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.black.opacity(0.64), in: Capsule())
                     .allowsHitTesting(false)
             }
         }
-        .foregroundStyle(.white)
-        .padding(22)
+        .foregroundStyle(Color(red: 0.94, green: 0.87, blue: 0.74))
+        .padding(.horizontal, 22)
+        .padding(.vertical, 14)
     }
 
     private var movementStick: some View {
+        let diameter: CGFloat = 120
         let distance = hypot(stickOffset.width, stickOffset.height)
         let factor = 38 / max(38, distance)
         return ZStack {
-            Circle().fill(.black.opacity(0.54))
-            Circle().stroke(.white.opacity(0.55), lineWidth: 1)
-            Image(systemName: "arrow.up.and.down.and.arrow.left.and.right")
-                .foregroundStyle(.white.opacity(0.65))
-                .font(.title)
-            Circle().fill(.white.opacity(0.55))
+            Circle()
+                .fill(Color(white: 0.12).opacity(0.36))
+                .overlay { Circle().strokeBorder(Color(white: 0.86).opacity(0.58), lineWidth: 1) }
+            Group {
+                Image(systemName: "arrowtriangle.up.fill").offset(y: -41)
+                Image(systemName: "arrowtriangle.down.fill").offset(y: 41)
+                Image(systemName: "arrowtriangle.left.fill").offset(x: -41)
+                Image(systemName: "arrowtriangle.right.fill").offset(x: 41)
+            }
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Color(white: 0.92).opacity(0.87))
+            .shadow(color: .black.opacity(0.55), radius: 1)
+            Circle()
+                .fill(RadialGradient(colors: [Color(white: 0.75), Color(white: 0.48)],
+                                     center: .topLeading, startRadius: 1, endRadius: 34))
+                .overlay { Circle().strokeBorder(.white.opacity(0.58), lineWidth: 1) }
+                .shadow(color: .black.opacity(0.4), radius: 2, y: 1)
                 .frame(width: 31, height: 31)
                 .offset(x: stickOffset.width * factor, y: stickOffset.height * factor)
         }
-        .frame(width: 106, height: 106)
+        .frame(width: diameter, height: diameter)
         .contentShape(Circle())
         .gesture(DragGesture(minimumDistance: 0).updating($stickOffset) { value, offset, _ in
-            offset = CGSize(width: value.location.x - 53, height: value.location.y - 53)
+            offset = CGSize(width: value.location.x - diameter / 2, height: value.location.y - diameter / 2)
         })
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("이동 조이스틱")
-        .accessibilityHint("가고 싶은 방향으로 밀어서 이동합니다.")
+        .accessibilityHint("두 번 탭하면 앞으로 한 걸음 이동합니다. 동작에서 다른 방향을 선택할 수 있습니다.")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { input.step([0, 1]) }
+        .accessibilityAction(named: Text("앞으로 이동")) { input.step([0, 1]) }
+        .accessibilityAction(named: Text("뒤로 이동")) { input.step([0, -1]) }
+        .accessibilityAction(named: Text("왼쪽으로 이동")) { input.step([-1, 0]) }
+        .accessibilityAction(named: Text("오른쪽으로 이동")) { input.step([1, 0]) }
     }
 
     private func lookGesture(size: CGSize) -> some Gesture {
@@ -127,26 +168,33 @@ private final class TourInput: ObservableObject {
     private var captureTask: Task<Void, Never>?
     #endif
 
-    func connect(to scene: RealitySceneController) {
+    func connect(to scene: RealitySceneController, room: FloorSevenTourRoom) {
         frames?.cancel()
+        pose = FloorSevenTourMovement(room: room)
         #if DEBUG
         if let flag = CommandLine.arguments.firstIndex(of: "-tour-qa-view"),
            CommandLine.arguments.indices.contains(flag + 1) {
             let viewpoint = CommandLine.arguments[flag + 1]
-            pose = FloorSevenTourMovement.preview(viewpoint)
+            pose = FloorSevenTourMovement.preview(viewpoint, room: room)
             if viewpoint == "sweep" {
                 captureTask?.cancel()
                 captureTask = Task { [weak self] in
-                    await scene.captureFloorSevenTourSweep { self?.pose = $0 }
+                    await scene.captureFloorSevenTourSweep(room: room) { self?.pose = $0 }
                 }
             }
         }
         #endif
-        frames = scene.startFloorSevenTour { [weak self] elapsed in
-            guard let self else { return FloorSevenTourMovement() }
+        frames = scene.startFloorSevenTour(room: room) { [weak self] elapsed in
+            guard let self else { return FloorSevenTourMovement(room: room) }
             if !suspended { pose.advance(stick: stick, elapsed: elapsed) }
             return pose
         }
+    }
+
+    func step(_ direction: SIMD2<Float>) {
+        guard !suspended else { return }
+        // One VoiceOver action takes a short step through the same collision checks as a drag.
+        for _ in 0..<3 { pose.advance(stick: direction, elapsed: 0.08) }
     }
 
     func disconnect() {
