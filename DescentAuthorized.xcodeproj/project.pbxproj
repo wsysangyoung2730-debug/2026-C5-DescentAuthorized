@@ -10,6 +10,8 @@
 		C21400000000000000000003 /* GateOpeningHandoff.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21400000000000000000004 /* GateOpeningHandoff.swift */; };
 		C574DAC0FF531C20657B324A /* ActOneLeaderboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 266EF05C8937EA5664E23E09 /* ActOneLeaderboard.swift */; };
 		4A46BF239F775ABBFF36CCAC /* ActOneRecords.swift in Sources */ = {isa = PBXBuildFile; fileRef = C62FB6822E8B45E99856526A /* ActOneRecords.swift */; };
+		176D75A5FFB7F2059C154621 /* FloorSevenTourMovement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98801EF7D419F6C65F001FC5 /* FloorSevenTourMovement.swift */; };
+		ED5E773C2487434AFE6E2C37 /* FloorSevenTourView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85226713941D52289EAE6AE2 /* FloorSevenTourView.swift */; };
 		C21600000000000000000001 /* NarrativeCompletion.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21600000000000000000002 /* NarrativeCompletion.swift */; };
 		C21400000000000000000001 /* DescentSealPresentation.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21400000000000000000002 /* DescentSealPresentation.swift */; };
 		C21100000000000000000001 /* BossRoomSweep.swift in Sources */ = {isa = PBXBuildFile; fileRef = C21100000000000000000002 /* BossRoomSweep.swift */; };
@@ -127,6 +129,8 @@
 		C21400000000000000000004 /* GateOpeningHandoff.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/GateOpeningHandoff.swift"; sourceTree = SOURCE_ROOT; };
 		266EF05C8937EA5664E23E09 /* ActOneLeaderboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Game/ActOneLeaderboard.swift"; sourceTree = SOURCE_ROOT; };
 		C62FB6822E8B45E99856526A /* ActOneRecords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Game/ActOneRecords.swift"; sourceTree = SOURCE_ROOT; };
+		98801EF7D419F6C65F001FC5 /* FloorSevenTourMovement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/FloorSevenTourMovement.swift"; sourceTree = SOURCE_ROOT; };
+		85226713941D52289EAE6AE2 /* FloorSevenTourView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Features/Tour/FloorSevenTourView.swift"; sourceTree = SOURCE_ROOT; };
 		C21600000000000000000002 /* NarrativeCompletion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/NarrativeCompletion.swift"; sourceTree = SOURCE_ROOT; };
 		C21400000000000000000002 /* DescentSealPresentation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/DescentSealPresentation.swift"; sourceTree = SOURCE_ROOT; };
 		C21100000000000000000002 /* BossRoomSweep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DescentAuthorized/Core/Progression/BossRoomSweep.swift"; sourceTree = SOURCE_ROOT; };
@@ -273,6 +277,8 @@
 				C21400000000000000000004 /* GateOpeningHandoff.swift */,
 				266EF05C8937EA5664E23E09 /* ActOneLeaderboard.swift */,
 				C62FB6822E8B45E99856526A /* ActOneRecords.swift */,
+				98801EF7D419F6C65F001FC5 /* FloorSevenTourMovement.swift */,
+				85226713941D52289EAE6AE2 /* FloorSevenTourView.swift */,
 				C21600000000000000000002 /* NarrativeCompletion.swift */,
 				C21100000000000000000002 /* BossRoomSweep.swift */,
 				C21100000000000000000004 /* BossRoomSweepTracks.json */,
@@ -628,6 +634,8 @@
 				C21400000000000000000003 /* GateOpeningHandoff.swift in Sources */,
 				C574DAC0FF531C20657B324A /* ActOneLeaderboard.swift in Sources */,
 				4A46BF239F775ABBFF36CCAC /* ActOneRecords.swift in Sources */,
+				176D75A5FFB7F2059C154621 /* FloorSevenTourMovement.swift in Sources */,
+				ED5E773C2487434AFE6E2C37 /* FloorSevenTourView.swift in Sources */,
 				C21600000000000000000001 /* NarrativeCompletion.swift in Sources */,
 				C21100000000000000000001 /* BossRoomSweep.swift in Sources */,
 				8BC69DD738E24D3313DA17C1 /* RealityCombatEffectLibrary.swift in Sources */,
