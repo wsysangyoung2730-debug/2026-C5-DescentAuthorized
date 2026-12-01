@@ -4,7 +4,7 @@ extension InvestigationConfiguration {
     static func expansion(floor: Int) -> Self {
         let accent: Color = floor == 7 ? .cyan : floor == 6 ? .orange : .purple
         return Self(
-            areaTitle: "제\(floor)층 · 잔류체 구역 조사",
+            areaTitle: ExpansionProgress(floorNumber: floor).areaName,
             instruction: "화면을 드래그해 주변을 살피고 두루마리 기록을 모두 확인하세요.",
             recordTitle: "제\(floor)층 조사 기록",
             headerAccent: accent, statusAccent: accent,

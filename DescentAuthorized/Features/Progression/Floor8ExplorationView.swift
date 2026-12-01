@@ -56,7 +56,7 @@ struct Floor8ExplorationView: View {
                       !gameSession.progress.learnedSpells.contains(.sealRelease) {
                 ScrollSpellLearningView(
                     spell: SpellCatalog.sealRelease,
-                    sourceCode: "8-D / 관측 본실 봉인문",
+                    sourceCode: "관측 본실 봉인문",
                     discoveryText: "소멸한 잔류체의 핵에서 떨어진 두루마리가 금빛 해제 문양을 드러낸다. 절대 방벽과 봉인을 무효화하는 획이다.",
                     presentation: .standard,
                     tutorialSequence: nil,
@@ -122,7 +122,7 @@ struct Floor8ExplorationView: View {
     private var protectionRoom: some View {
         let spell = SpellCatalog.basicBarrier
         return VStack(alignment: .leading, spacing: 14) {
-            sceneCode("8-B / 보호 절차실")
+            sceneCode("보호 절차실")
             Text("\(spell.name) 안전 시전")
                 .font(.title2.weight(.semibold))
             Text("청백색 문양을 완성하면 고정 방벽 20이 생성된다. 방벽을 넘는 피해만 HP에 적용된다.")

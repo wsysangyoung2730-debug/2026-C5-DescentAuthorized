@@ -147,7 +147,7 @@ struct LowerFloorFlowView: View {
         let read = visible.allSatisfy { gameSession.progress.readRecordIDs.contains($0.id) }
         return HStack(spacing: 26) {
             VStack(alignment: .leading, spacing: 18) {
-                Text("제\(current.floorNumber)층 · \(current.areaName)")
+                Text(current.areaName)
                     .font(.title2.weight(.semibold)).foregroundStyle(DAColor.gold)
                 Text(followup ? "다른 조사 구역에서 남은 집행을 추적하십시오." : "남겨진 기록을 열람하여 첫 번째 잔류체를 확인하십시오.")
                     .foregroundStyle(DAColor.body)
