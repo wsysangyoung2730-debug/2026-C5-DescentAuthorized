@@ -301,24 +301,22 @@ struct RewardSelectionView: View {
                     .frame(height: metrics.cardHeight * 0.09, alignment: .top)
                     .frame(maxWidth: metrics.cardWidth * 0.78)
                     .padding(.top, 8)
-                tagRow(for: spell, fontSize: metrics.tagSize)
-                    .padding(.bottom, isSelected ? metrics.cardHeight * 0.095 : metrics.cardHeight * 0.115)
+                HStack(spacing: 6) {
+                    tagRow(for: spell, fontSize: metrics.tagSize)
+                    if isSelected {
+                        Text("선택됨")
+                            .font(.system(size: metrics.cardCaptionSize, weight: .medium, design: .serif))
+                            .foregroundStyle(RewardSelectionPalette.violet)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 4)
+                            .background {
+                                Image("RewardScrollSelectedLabel").resizable()
+                            }
+                    }
+                }
+                .padding(.bottom, metrics.cardHeight * 0.115)
             }
             .frame(width: metrics.cardWidth, height: metrics.cardHeight)
-
-            if isSelected {
-                ZStack {
-                    Image("RewardScrollSelectedLabel")
-                        .resizable()
-                        .scaledToFill()
-                    Text("선택됨")
-                        .font(.system(size: metrics.cardCaptionSize, weight: .medium, design: .serif))
-                        .foregroundStyle(RewardSelectionPalette.violet.opacity(0.96))
-                }
-                .frame(width: metrics.cardWidth * 0.7, height: metrics.cardHeight * 0.075)
-                .clipped()
-                .offset(y: metrics.cardHeight * 0.49)
-            }
         }
         .frame(width: metrics.cardWidth, height: metrics.cardHeight)
         .contentShape(Rectangle())

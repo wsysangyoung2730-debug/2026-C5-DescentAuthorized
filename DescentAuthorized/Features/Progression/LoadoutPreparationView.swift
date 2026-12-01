@@ -433,15 +433,15 @@ struct LoadoutPreparationView: View {
                 inspected = id
                 playSelection()
             } label: {
-                HStack(spacing: 14) {
+                HStack(spacing: 7) {
                     SpellGlyphPreview(spell: spell)
-                        .frame(width: 52, height: 52)
+                        .frame(width: 36, height: 40)
                     VStack(alignment: .leading, spacing: 5) {
                         HStack(spacing: 5) {
                             Text(spell.name)
                                 .font(.system(size: 15, weight: .semibold, design: .serif))
                                 .foregroundStyle(DAColor.body)
-                                .lineLimit(1)
+                                .lineLimit(2)
                             if protectedIDs.contains(id) {
                                 Image(systemName: "lock.shield.fill")
                                     .font(.caption2)
@@ -451,18 +451,20 @@ struct LoadoutPreparationView: View {
                         Text("\(categoryTitle(spell.category)) · \(tierTitle(spell.tier)) · \(spell.requiredStrokes)획")
                             .font(.caption2)
                             .foregroundStyle(categoryColor(spell.category))
-                            .lineLimit(1)
+                            .lineLimit(2)
                         Text(spell.compactEffectDescription)
                             .font(.caption)
                             .foregroundStyle(DAColor.secondary)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 2)
+                    Spacer(minLength: 0)
                 }
-                .padding(.leading, 12)
-                .padding(.top, 24)
-                .padding(.bottom, 10)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.leading, 3)
+                .padding(.trailing, 4)
+                .padding(.top, isEquipped ? 19 : 4)
+                .padding(.bottom, 4)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
