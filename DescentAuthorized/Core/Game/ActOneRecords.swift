@@ -52,6 +52,16 @@ extension GameProgress {
         return records
     }
 
+    var canManuallyTravelToCheckpoints: Bool { actOneRecords.hasCleared }
+
+    func hasReached(_ checkpoint: CheckpointID) -> Bool {
+        checkpoint.progressionIndex <= furthestCheckpoint.progressionIndex
+    }
+
+    func canManuallyTravel(to checkpoint: CheckpointID) -> Bool {
+        canManuallyTravelToCheckpoints && hasReached(checkpoint)
+    }
+
     var currentActOneClear: ActOneClear? {
         guard expansion?.isComplete == true, let clear = actOne.records.lastClear,
               clear.id == actOne.run?.id else { return nil }

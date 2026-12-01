@@ -209,6 +209,9 @@ struct DemoGameSession: Sendable {
             return try restartActiveEncounterFromCheckpoint()
 
         case let .travelToCheckpoint(checkpoint):
+            guard progress.canManuallyTravelToCheckpoints else {
+                throw ProgressionError.requirementMissing("제1막 완주")
+            }
             let events = try progression.travel(to: checkpoint)
             encounter = nil
             return wrap(events)
