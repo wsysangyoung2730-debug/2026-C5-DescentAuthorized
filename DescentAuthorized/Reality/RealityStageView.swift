@@ -203,7 +203,7 @@ struct RealityStageView: View {
     var erasureZones: [ErasureZone] = []
     var reducedMotion = false
     @ObservedObject var controller: RealitySceneController
-    let onReturnToTitle: () -> Void
+    let onReturnToTitle: (() -> Void)?
     @State private var loadingTip: String
 
     init(
@@ -212,7 +212,7 @@ struct RealityStageView: View {
         erasureZones: [ErasureZone] = [],
         reducedMotion: Bool = false,
         controller: RealitySceneController,
-        onReturnToTitle: @escaping () -> Void
+        onReturnToTitle: (() -> Void)? = nil
     ) {
         self.sceneID = sceneID
         self.cameraPreset = cameraPreset
@@ -296,10 +296,10 @@ struct RealityStageView: View {
                     }
                     .buttonStyle(.borderedProminent)
 
-                    Button("타이틀로") {
-                        onReturnToTitle()
+                    if let onReturnToTitle {
+                        Button("타이틀로", action: onReturnToTitle)
+                            .buttonStyle(.bordered)
                     }
-                    .buttonStyle(.bordered)
                 }
                 .tint(DAColor.magic)
                 .padding(.top, 12)

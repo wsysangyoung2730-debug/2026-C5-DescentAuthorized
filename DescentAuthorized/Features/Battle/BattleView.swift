@@ -766,9 +766,16 @@ struct BattleView: View {
         let cardWidth = min(132, max(82, (availableWidth - logWidth - 184 - itemSpacing * 2 - 40) / 6))
 
         return HStack(alignment: .bottom, spacing: itemSpacing) {
-            battleLogPanel(presentation)
-                .frame(width: logWidth, height: 176)
-                .tutorialTarget("battle.log")
+            Group {
+                let step = RecordsBattleGuide.currentStep(in: gameSession.progress, battle: gameSession.battleState)
+                if step == .battleInput || step == .battleLogAndEndTurn {
+                    recordsActionGuide(endingTurn: step == .battleLogAndEndTurn)
+                } else {
+                    battleLogPanel(presentation)
+                }
+            }
+            .frame(width: logWidth, height: 176)
+            .tutorialTarget("battle.log")
 
             VStack(alignment: .leading, spacing: 8) {
                 battleResourceBar(presentation)
@@ -789,6 +796,27 @@ struct BattleView: View {
                 .frame(width: 184, height: 94, alignment: .bottomTrailing)
                 .tutorialTarget("battle.turn-end")
         }
+    }
+
+    private func recordsActionGuide(endingTurn: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(endingTurn ? "턴 종료하기" : "주문 하나 그리기")
+                .font(.headline)
+                .foregroundStyle(DAColor.gold)
+                .accessibilityAddTraits(.isHeader)
+            Text(endingTurn ? "오른쪽의 턴 종료를 눌러 관리자에게 차례를 넘기세요."
+                            : "입력판에서 선택한 주문의 문양을 따라 그리고 시전을 누르세요.")
+                .font(.subheadline)
+                .foregroundStyle(DAColor.body)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("건너뛰기") { gameSession.send(.skipTutorial(.recordsBattleBasics)) }
+                .font(.caption)
+                .frame(minHeight: 44)
+        }
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(DAColor.panel)
+        .overlay { Rectangle().stroke(DAColor.gold.opacity(0.48), lineWidth: 1) }
     }
 
     private func battleResourceBar(_ presentation: BattleUIPresentation) -> some View {

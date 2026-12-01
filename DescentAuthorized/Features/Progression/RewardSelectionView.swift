@@ -56,7 +56,6 @@ struct RewardSelectionView: View {
     @State private var rewardState: RealityRewardPresentationState = .appearing
     @State private var transitionTask: Task<Void, Never>?
     @State private var inspectedCandidateID: String?
-    @State private var detailPressTask: Task<Void, Never>?
     @State private var isSelectionInterfaceVisible = false
     @State private var hasInitializedPresentation = false
     @State private var isPresentationClockSuspended = true
@@ -141,7 +140,7 @@ struct RewardSelectionView: View {
         }
         .onDisappear {
             isPresentationClockSuspended = true
-            cancelDetailPress(playsCloseSound: false)
+            inspectedCandidateID = nil
             guard !isSystemOverlayPresented else { return }
             transitionTask?.cancel()
             transitionTask = nil
@@ -152,7 +151,7 @@ struct RewardSelectionView: View {
         }
         .onChange(of: isSuspended || scenePhase != .active, initial: true) { _, suspended in
             isPresentationClockSuspended = suspended
-            if suspended { cancelDetailPress(playsCloseSound: false) }
+            if suspended { inspectedCandidateID = nil }
         }
         .onChange(of: appSettings.reducedMotion) { _, reducedMotion in
             if usesSceneRewards { sceneController.setRewardPresentation(rewardState, reducedMotion: reducedMotion) }
@@ -324,27 +323,17 @@ struct RewardSelectionView: View {
         .scaleEffect(isDiscarded ? 0.9 : 1)
         .opacity(isDiscarded ? 0.18 : 1)
         .animation(.spring(response: 0.32, dampingFraction: 0.78), value: isSelected)
-        .onTapGesture {
-            guard !isResolving, !isPresentationClockSuspended else { return }
-            gameFeedback.playInterface(.select, settings: appSettings.settings)
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
-                selectedCandidateID = candidate.id
-            }
-        }
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { value in
-                    let movement = hypot(
-                        value.location.x - value.startLocation.x,
-                        value.location.y - value.startLocation.y
-                    )
-                    guard movement <= 28 else {
-                        cancelDetailPress()
-                        return
+        .gesture(
+            LongPressGesture(minimumDuration: 0.45, maximumDistance: 28)
+                .exclusively(before: TapGesture())
+                .onEnded { gesture in
+                    switch gesture {
+                    case .first:
+                        inspectCandidate(candidate.id)
+                    case .second:
+                        tapCandidate(candidate.id)
                     }
-                    beginDetailPress(for: candidate.id)
                 }
-                .onEnded { _ in cancelDetailPress() }
         )
         .allowsHitTesting(!isResolving)
         .accessibilityElement(children: .combine)
@@ -352,7 +341,11 @@ struct RewardSelectionView: View {
             "\(displayedName(for: candidate, spell: spell)), "
                 + "\(categoryTitle(candidate.category)), \(tierTitle(candidate.tier))"
         )
-        .accessibilityHint("탭하여 선택하고 길게 눌러 상세 정보를 확인합니다")
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("reward.card.\(candidate.id)")
+        .accessibilityHint(inspectedCandidateID == nil ? "탭하여 선택하고 길게 눌러 상세 정보를 확인합니다" : "탭하여 이 카드의 상세 정보를 확인합니다")
+        .accessibilityAction { tapCandidate(candidate.id) }
+        .accessibilityAction(named: Text("상세 보기")) { inspectCandidate(candidate.id) }
     }
 
     private func footer(metrics: RewardLayoutMetrics) -> some View {
@@ -365,7 +358,7 @@ struct RewardSelectionView: View {
             .buttonStyle(RewardConfirmButtonStyle())
             .frame(width: metrics.confirmWidth, height: metrics.confirmHeight)
             .clipped()
-            .disabled(selectedCandidateID == nil || isResolving)
+            .disabled(selectedCandidateID == nil || inspectedCandidateID != nil || isResolving)
 
             Text("수령 후 나머지 기록은 즉시 말소됩니다.")
                 .font(.system(size: metrics.footerSize, design: .serif))
@@ -389,12 +382,13 @@ struct RewardSelectionView: View {
             Image("RewardScrollDetailPanel")
                 .resizable()
                 .scaledToFill()
-            VStack(spacing: 7) {
+            VStack(spacing: 5) {
                 Text(displayedName(for: candidate, spell: spell))
                     .font(.system(size: metrics.detailTitleSize, weight: .medium, design: .serif))
                     .foregroundStyle(RewardSelectionPalette.gold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .accessibilityIdentifier("reward.detail.title")
                 Text("\(categoryTitle(candidate.category)) · \(tierTitle(candidate.tier)) · \(spell.glyph.difficulty.rewardTitle)")
                     .font(.system(size: metrics.cardBodySize, weight: .medium, design: .serif))
                     .foregroundStyle(categoryColor(candidate.category))
@@ -418,27 +412,42 @@ struct RewardSelectionView: View {
                         detailRow("효과 범위", spell.compactEffectDescription)
                         detailRow("소모 마나", "\(Int(spell.recommendedMana))%")
                         detailRow("필요 획", "\(spell.requiredStrokes)")
-                        Text(effectDescription(for: spell))
-                            .foregroundStyle(RewardSelectionPalette.body)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.78)
-                            .padding(.top, 3)
                     }
                     .font(.system(size: metrics.detailBodySize, design: .serif).monospacedDigit())
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .layoutPriority(1)
                 }
-                Text("누르는 동안 상세 표시 · 손을 떼면 닫힘")
+                Text(effectDescription(for: spell))
+                    .font(.system(size: metrics.detailBodySize, design: .serif))
+                    .foregroundStyle(RewardSelectionPalette.body)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("reward.detail.effect")
+                Text("다른 카드를 탭해 상세 비교")
                     .font(.system(size: metrics.footerSize, design: .serif))
                     .foregroundStyle(RewardSelectionPalette.secondary)
             }
-            .padding(.horizontal, metrics.detailWidth * 0.08)
+            .padding(.horizontal, metrics.detailWidth * 0.11)
             .padding(.vertical, metrics.detailHeight * 0.08)
         }
         .frame(width: metrics.detailWidth, height: metrics.detailHeight)
         .clipped()
+        .overlay(alignment: .topTrailing) {
+            Button(action: closeDetails) {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.title3)
+                    .foregroundStyle(RewardSelectionPalette.gold, .black)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 4)
+            .padding(.trailing, metrics.detailWidth * 0.085)
+            .accessibilityLabel("상세 닫기")
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, closeDetails)
         .position(x: metrics.size.width / 2, y: metrics.detailCenterY)
-        .allowsHitTesting(false)
     }
 
     private func detailRow(_ label: String, _ value: String) -> some View {
@@ -503,29 +512,28 @@ struct RewardSelectionView: View {
         }
     }
 
-    private func beginDetailPress(for candidateID: String) {
-        guard !isResolving, !isPresentationClockSuspended,
-              detailPressTask == nil, inspectedCandidateID == nil else { return }
-        detailPressTask = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(450))
-            guard !Task.isCancelled else { return }
-            gameFeedback.trigger(
-                .recordOpened,
-                settings: appSettings.settings,
-                includesHaptic: false
-            )
-            inspectedCandidateID = candidateID
+    private func tapCandidate(_ candidateID: String) {
+        guard !isResolving, !isPresentationClockSuspended else { return }
+        if inspectedCandidateID != nil {
+            inspectCandidate(candidateID)
+            return
+        }
+        gameFeedback.playInterface(.select, settings: appSettings.settings)
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
+            selectedCandidateID = candidateID
         }
     }
 
-    private func cancelDetailPress(playsCloseSound: Bool = true) {
-        let wasShowingDetails = inspectedCandidateID != nil
-        detailPressTask?.cancel()
-        detailPressTask = nil
+    private func inspectCandidate(_ candidateID: String) {
+        guard !isResolving, !isPresentationClockSuspended, inspectedCandidateID != candidateID else { return }
+        gameFeedback.trigger(.recordOpened, settings: appSettings.settings, includesHaptic: false)
+        inspectedCandidateID = candidateID
+    }
+
+    private func closeDetails() {
+        guard inspectedCandidateID != nil else { return }
         inspectedCandidateID = nil
-        if wasShowingDetails, playsCloseSound {
-            gameFeedback.playInterface(.back, settings: appSettings.settings)
-        }
+        gameFeedback.playInterface(.back, settings: appSettings.settings)
     }
 
     private func displayedSpell(for candidate: RewardCandidate) -> SpellDefinition {
@@ -581,12 +589,11 @@ struct RewardSelectionView: View {
     }
 
     private func confirmSelection() {
-        guard let selectedCandidateID, !isResolving, !isPresentationClockSuspended,
+        guard let selectedCandidateID, inspectedCandidateID == nil, !isResolving, !isPresentationClockSuspended,
               pendingLearningCandidate == nil else { return }
         guard let selectedIndex = candidates.firstIndex(where: { $0.id == selectedCandidateID }) else {
             return
         }
-        cancelDetailPress(playsCloseSound: false)
         withAnimation(.easeInOut(duration: 0.45)) { isResolving = true }
         setRewardState(.resolving(selectedIndex: selectedIndex))
         transitionTask?.cancel()
@@ -666,7 +673,7 @@ private struct RewardLayoutMetrics {
     var detailWidth: CGFloat { min(580 * scale, size.width * 0.48) }
     var detailHeight: CGFloat { 245 * scale }
     var detailCenterY: CGFloat { headerTop + detailHeight * 0.58 }
-    var detailGlyphSize: CGFloat { 118 * scale }
+    var detailGlyphSize: CGFloat { 80 * scale }
     var detailTitleSize: CGFloat { 23 * scale }
     var detailBodySize: CGFloat { 13 * scale }
 }
