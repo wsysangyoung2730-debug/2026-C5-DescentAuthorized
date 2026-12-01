@@ -14,6 +14,9 @@
 Apple Pencil 또는 손가락으로 마법진을 그려 층 관리자와 싸우는 iPadOS용 턴제 전략 배틀 어드벤처입니다.
 3D 그래픽이 적용되어 생동감 넘치게 즐길 수 있습니다!
 
+<img width="1586" height="992" alt="C5 앱 소개 이미지" src="https://github.com/user-attachments/assets/a43d3845-b2d7-44f1-b805-05a661222b62" />
+
+
 ## 프로젝트 열기
 
 Xcode에서 아래 프로젝트 파일을 엽니다.
