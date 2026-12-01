@@ -28,31 +28,32 @@ struct HomeView: View {
             ZStack {
                 if isStartupReady {
                     NavigationStack {
-                        ZStack {
+                        Group {
                             if isPlaying {
-                                // Keep the same game subtree and layout while its window is
-                                // unsuitable, so rotation never resets a battle or dialogue.
-                                DemoFlowView(
-                                    isViewportBlocked: !playable,
-                                    onExit: returnToTitle,
-                                    onSystemOverlayVisibilityChange: { isPresented in
-                                        isShowingGameSystemOverlay = isPresented
+                                ZStack {
+                                    // Keep the same game subtree when rotating or resizing during play.
+                                    DemoFlowView(
+                                        isViewportBlocked: !playable,
+                                        onExit: returnToTitle,
+                                        onSystemOverlayVisibilityChange: { isPresented in
+                                            isShowingGameSystemOverlay = isPresented
+                                        }
+                                    )
+                                    .frame(width: gameSize.width, height: gameSize.height)
+                                    .opacity(playable ? 1 : 0)
+                                    .allowsHitTesting(playable)
+                                    .accessibilityHidden(!playable)
+
+                                    if !playable {
+                                        viewportGuidance(isPortrait: viewport.size.height >= viewport.size.width)
                                     }
-                                )
-                                .frame(width: gameSize.width, height: gameSize.height)
-                                .opacity(playable ? 1 : 0)
-                                .allowsHitTesting(playable)
-                                .accessibilityHidden(!playable)
+                                }
+                                .frame(width: viewport.size.width, height: viewport.size.height)
+                                .clipped()
                             } else {
                                 homeContent
                             }
-
-                            if isPlaying && !playable {
-                                viewportGuidance(isPortrait: viewport.size.height >= viewport.size.width)
-                            }
                         }
-                        .frame(width: viewport.size.width, height: viewport.size.height)
-                        .clipped()
                         .navigationDestination(item: $postgameDestination) { destination in
                             switch destination {
                             case .records:
@@ -204,66 +205,67 @@ struct HomeView: View {
             let menuButtonWidth = min(max(proxy.size.width * 0.23, 240), 325, max(1, proxy.size.width - 32))
             let showsPostgame = gameSession.actOneRecords.hasCleared
 
-            ZStack {
+            VStack(spacing: showsPostgame ? 4 : 12) {
+                Spacer()
+
+                if gameSession.hasSavedProgress {
+                    homeButton(
+                        assetName: "HomeDescentContinueButton",
+                        accessibilityLabel: "하강 절차 계속",
+                        width: menuButtonWidth
+                    ) {
+                        gameFeedback.playInterface(.confirm, settings: appSettings.settings)
+                        isPlaying = true
+                    }
+
+                    homeButton(
+                        assetName: "HomeRestartButton",
+                        accessibilityLabel: "처음부터",
+                        width: menuButtonWidth
+                    ) {
+                        requestNewGame()
+                    }
+                } else {
+                    homeButton(
+                        assetName: "HomeDescentStartButton",
+                        accessibilityLabel: "하강 절차 시작",
+                        width: menuButtonWidth
+                    ) {
+                        requestNewGame()
+                    }
+                }
+
+                if showsPostgame {
+                    HStack(spacing: 12) {
+                        postgameButton("클리어 기록", icon: "trophy", destination: .records)
+                        postgameButton("층 탐방", icon: "location.north.circle", destination: .floors)
+                    }
+                    .frame(maxWidth: typeSize.isAccessibilitySize ? proxy.size.width * 0.86
+                           : min(proxy.size.width - 32, menuButtonWidth * 1.5))
+                    .padding(.horizontal, 16)
+                }
+                Spacer()
+                    .frame(height: showsPostgame ? 18
+                           : max(proxy.size.height * 0.11, 58))
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background {
+            GeometryReader { window in
                 Image("HomeMainBackground")
                     .resizable()
                     .scaledToFill()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+                    .frame(width: window.size.width, height: window.size.height)
                     .clipped()
-
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.12), .black.opacity(0.42)],
-                    startPoint: .center,
-                    endPoint: .bottom
-                )
-
-                VStack(spacing: showsPostgame ? 4 : 12) {
-                    Spacer()
-
-                    if gameSession.hasSavedProgress {
-                        homeButton(
-                            assetName: "HomeDescentContinueButton",
-                            accessibilityLabel: "하강 절차 계속",
-                            width: menuButtonWidth
-                        ) {
-                            gameFeedback.playInterface(.confirm, settings: appSettings.settings)
-                            isPlaying = true
-                        }
-
-                        homeButton(
-                            assetName: "HomeRestartButton",
-                            accessibilityLabel: "처음부터",
-                            width: menuButtonWidth
-                        ) {
-                            requestNewGame()
-                        }
-                    } else {
-                        homeButton(
-                            assetName: "HomeDescentStartButton",
-                            accessibilityLabel: "하강 절차 시작",
-                            width: menuButtonWidth
-                        ) {
-                            requestNewGame()
-                        }
+                    .overlay {
+                        LinearGradient(colors: [.clear, .black.opacity(0.12), .black.opacity(0.42)],
+                                       startPoint: .center, endPoint: .bottom)
                     }
-
-                    if showsPostgame {
-                        HStack(spacing: 12) {
-                            postgameButton("클리어 기록", icon: "trophy", destination: .records)
-                            postgameButton("층 탐방", icon: "location.north.circle", destination: .floors)
-                        }
-                        .frame(maxWidth: typeSize.isAccessibilitySize ? proxy.size.width * 0.86
-                               : min(proxy.size.width - 32, menuButtonWidth * 1.5))
-                        .padding(.horizontal, 16)
-                    }
-                    Spacer()
-                        .frame(height: showsPostgame ? max(proxy.safeAreaInsets.bottom, 18)
-                               : max(proxy.size.height * 0.11, 58))
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
         }
-        .ignoresSafeArea()
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
