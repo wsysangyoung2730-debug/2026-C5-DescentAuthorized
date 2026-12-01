@@ -521,9 +521,10 @@ final class RealitySceneController: ObservableObject {
     /// The tour owns a separate controller. It shares the room, quality and lighting
     /// pipeline with the game and only updates its own perspective camera.
     func startFloorSevenTour(
+        room: FloorSevenTourRoom,
         nextPose: @escaping (TimeInterval) -> FloorSevenTourMovement
     ) -> (any Cancellable)? {
-        guard isReady(sceneID: .floor07CoordinateResidue, cameraPreset: .main),
+        guard isReady(sceneID: room.sceneID, cameraPreset: .main),
               let arView, let cameraEntity, let sceneAnchor else { return nil }
         setEnemyPreviewVisible(false)
         setActorMotionSuspended(true)
@@ -537,9 +538,10 @@ final class RealitySceneController: ObservableObject {
         if sceneAnchor.findEntity(named: "TourOuterShell") == nil {
             var backing = UnlitMaterial(color: UIColor(white: 0.075, alpha: 1))
             backing.faceCulling = .front
-            let shell = ModelEntity(mesh: .generateBox(size: [22.96, 6.82, 25.90]), materials: [backing])
+            let size: SIMD3<Float> = room == .boss ? [25.04, 13.04, 29.04] : [22.96, 6.82, 25.90]
+            let shell = ModelEntity(mesh: .generateBox(size: size), materials: [backing])
             shell.name = "TourOuterShell"
-            shell.position = [0, 2.86, -3.40]
+            shell.position = room == .boss ? [0, 6, -5] : [0, 2.86, -3.40]
             sceneAnchor.addChild(shell)
         }
 
@@ -562,9 +564,9 @@ final class RealitySceneController: ObservableObject {
     #if DEBUG
     /// Produces actual camera and render evidence from the installed tour without
     /// writing game progress. Magenta behind the enclosed room makes voids visible.
-    func captureFloorSevenTourSweep(setPose: (FloorSevenTourMovement) -> Void) async {
+    func captureFloorSevenTourSweep(room: FloorSevenTourRoom, setPose: (FloorSevenTourMovement) -> Void) async {
         guard let arView, let cameraEntity else { return }
-        let directory = URL.documentsDirectory.appending(path: "TourQA")
+        let directory = URL.documentsDirectory.appending(path: room == .boss ? "TourQA-boss" : "TourQA")
         var samples: [[String: Any]] = []
         let background = arView.environment.background
         arView.environment.background = .color(.magenta)
@@ -572,7 +574,7 @@ final class RealitySceneController: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             for name in ["spawn", "left", "right", "back", "door", "diagonal", "pitch-up", "pitch-down"] {
-                let pose = FloorSevenTourMovement.preview(name)
+                let pose = FloorSevenTourMovement.preview(name, room: room)
                 setPose(pose)
                 try await Task.sleep(for: .milliseconds(600))
                 let data: Data? = await withCheckedContinuation { continuation in
@@ -589,11 +591,11 @@ final class RealitySceneController: ObservableObject {
                 let expectedForward = SIMD3<Float>(sin(pose.yaw) * cos(pose.pitch),
                                                    sin(pose.pitch), -cos(pose.yaw) * cos(pose.pitch))
                 let expectedPosition = SIMD3<Float>(pose.position.x, FloorSevenTourMovement.eyeHeight, -pose.position.y)
-                samples.append(["view": name, "cameraXYZ": [position.x, position.y, position.z],
+                samples.append(["view": name, "room": room.rawValue, "scene": room.sceneID.rawValue, "cameraXYZ": [position.x, position.y, position.z],
                                 "directionXYZ": [direction.x, direction.y, direction.z],
                                 "positionErrorMetres": simd_distance(position, expectedPosition),
                                 "directionError": simd_distance(direction, expectedForward),
-                                "insideWalkableArea": FloorSevenTourMovement.canStand(at: [position.x, -position.z])])
+                                "insideWalkableArea": FloorSevenTourMovement.canStand(at: [position.x, -position.z], in: room)])
             }
             try JSONSerialization.data(withJSONObject: samples, options: [.prettyPrinted, .sortedKeys])
                 .write(to: directory.appending(path: "result.json"), options: .atomic)
