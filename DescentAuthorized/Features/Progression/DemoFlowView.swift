@@ -1164,6 +1164,7 @@ private struct EndingSequenceView: View {
 private struct BossNarrativeView: View {
     @EnvironmentObject private var appSettings: AppSettings
     @Environment(\.isGlyphInputSuspended) private var isSuspended
+    @ScaledMetric(relativeTo: .largeTitle) private var towerTitleWidth: CGFloat = 290
 
     let sequence: BossNarrativeSequence
     @Binding var isAutoAdvanceEnabled: Bool
@@ -1186,11 +1187,17 @@ private struct BossNarrativeView: View {
                             .clipped()
                             .overlay {
                                 if sequence == .towerHandoff {
+                                    let titleWidth = min(towerTitleWidth, proxy.size.width * 0.82, proxy.size.height * 0.8)
                                     ZStack {
                                         Color.black.opacity(0.32)
                                         VStack(spacing: 20) {
                                             Text("다음 탑").font(.title2)
-                                            Text("제10층").font(.system(size: 64, weight: .light, design: .serif))
+                                            Image("FloorTitle10")
+                                                .resizable()
+                                                .scaledToFill()
+                                                .frame(width: titleWidth, height: titleWidth * 0.28)
+                                                .clipped()
+                                                .accessibilityLabel("제10층")
                                         }
                                         .foregroundStyle(DAColor.gold)
                                         .shadow(color: .black, radius: 4)
