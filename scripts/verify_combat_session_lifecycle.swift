@@ -1,8 +1,8 @@
 import Foundation
 
-// Only the unused Game Center boundary is supplied by the harness. The session store,
+// Only the Game Center boundary is supplied by the harness. The session store,
 // combat rules, persistence and scene routing compile directly from production sources.
-// This matches GameCenterManager.swift; tests pass no reporter and make no network calls.
+// This matches GameCenterManager.swift. The harness never connects to Game Center.
 @MainActor
 protocol GameAchievementReporting: AnyObject {
     func submit(_ updates: [GameAchievementUpdate], learnedSpells: Set<SpellID>)
@@ -31,11 +31,43 @@ struct CombatSessionLifecycleVerification {
             print("PASS actual exit cancels pending work; subsequent encounter advances normally")
             try await verifyVictoryWaitSurvivesSuspension()
             print("PASS paused boss defeat preserves death wait and delays narrative transition")
-            print("6 combat session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.")
+            try verifyClearReportingAfterSave()
+            print("PASS clear time reaches its account only after saving and survives a new game")
+            print("7 session lifecycle checks passed. SwiftUI cover callbacks and rendered motion require separate UI verification.")
         } catch {
             FileHandle.standardError.write(Data("FAIL \(error)\n".utf8))
             exit(1)
         }
+    }
+
+    @MainActor
+    private static func verifyClearReportingAfterSave() throws {
+        var gate = GameProgress.newGame
+        gate.furthestCheckpoint = .floor1Descent
+        var preparation = GameProgressionController(progress: gate)
+        _ = try preparation.travel(to: .floor1Descent)
+        for stage in 1...3 { try preparation.approveExpansionStage(stage) }
+        gate = preparation.progress
+        gate.actOne.run = ActOneRun(elapsedSeconds: 25.32, playerID: "runner")
+        let saves = RecoverableLifecycleSaveStore()
+        try saves.save(gate)
+        let reporter = VerificationClearReporter()
+        let game = GameSessionStore(saveStore: saves, achievementReporter: reporter)
+        saves.shouldFail = true
+        try check(!game.sendChecked(.advanceExpansion) && reporter.scores.isEmpty,
+                  "failed finish reached the leaderboard")
+        saves.shouldFail = false
+        try send(.advanceExpansion, to: game)
+        try check(reporter.scores.count == 1 && reporter.scores.first?.0 == 2532
+                  && reporter.scores.first?.1 == "runner", "wrong time or account")
+        try check(!game.sendChecked(.advanceExpansion) && reporter.scores.count == 1,
+                  "duplicate finish reached the leaderboard")
+        try check(game.startNewGame(replacingSavedProgress: true)
+                  && game.actOneRecords.bestCentiseconds == 2532 && game.currentActOneClear == nil,
+                  "new game lost clear history or exposed a stale ending")
+        let restored = GameSessionStore(saveStore: saves, achievementReporter: reporter)
+        try check(!restored.hasSavedProgress && restored.actOneRecords.hasCleared
+                  && reporter.scores.count == 2, "unfinished reporting did not replay on relaunch")
     }
 
     @MainActor
@@ -309,6 +341,16 @@ struct CombatSessionLifecycleVerification {
     private static func value<T>(_ value: T?, _ message: String) throws -> T {
         guard let value else { throw VerificationFailure(description: message) }
         return value
+    }
+}
+
+@MainActor
+private final class VerificationClearReporter: GameAchievementReporting {
+    var scores: [(Int, String)] = []
+    let leaderboardPlayerID: String? = "runner"
+    func submit(_ updates: [GameAchievementUpdate], learnedSpells: Set<SpellID>) {}
+    func submitActOneClearTime(_ centiseconds: Int, for playerID: String) {
+        scores.append((centiseconds, playerID))
     }
 }
 

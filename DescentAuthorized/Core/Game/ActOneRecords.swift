@@ -15,7 +15,6 @@ struct ActOneRecords: Codable, Equatable, Sendable {
     private(set) var hasCleared = false
     private(set) var lastClear: ActOneClear?
     private(set) var bestCentiseconds: Int?
-    private(set) var hasImprovedPersonalBest = false
 
     mutating func unlock() {
         hasCleared = true
@@ -28,7 +27,6 @@ struct ActOneRecords: Codable, Equatable, Sendable {
         let time = max(1, rounded)
         let clear = ActOneClear(id: run.id, centiseconds: time,
                                 previousBestCentiseconds: bestCentiseconds, playerID: run.playerID)
-        if clear.isPersonalBest { hasImprovedPersonalBest = true }
         bestCentiseconds = min(bestCentiseconds ?? time, time)
         lastClear = clear
     }
