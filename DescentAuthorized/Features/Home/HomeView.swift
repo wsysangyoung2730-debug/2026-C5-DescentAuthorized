@@ -3,6 +3,7 @@ import UIKit
 
 struct HomeView: View {
     @EnvironmentObject private var appSettings: AppSettings
+    @EnvironmentObject private var gameCenter: GameCenterManager
     @EnvironmentObject private var gameFeedback: GameFeedbackManager
     @EnvironmentObject private var gameSession: GameSessionStore
 
@@ -224,7 +225,7 @@ struct HomeView: View {
                         accessibilityLabel: "처음부터",
                         width: menuButtonWidth
                     ) {
-                        requestNewGame()
+                        isConfirmingNewGame = true
                     }
                 } else {
                     homeButton(
@@ -232,7 +233,7 @@ struct HomeView: View {
                         accessibilityLabel: "하강 절차 시작",
                         width: menuButtonWidth
                     ) {
-                        requestNewGame()
+                        isConfirmingNewGame = true
                     }
                 }
 
@@ -279,23 +280,28 @@ struct HomeView: View {
                 .accessibilityLabel("설정")
             }
         }
-        .confirmationDialog("처음부터 시작할까요?", isPresented: $isConfirmingNewGame,
+        .confirmationDialog(gameSession.requiresNewGameConfirmation ? "처음부터 시작할까요?" : "새 회차를 시작할까요?",
+                            isPresented: $isConfirmingNewGame,
                             titleVisibility: .visible) {
-            Button("기존 진행을 지우고 시작", role: .destructive) {
-                beginNewGame(replacingSavedProgress: true)
+            if gameSession.requiresNewGameConfirmation {
+                Button("기존 진행을 지우고 시작", role: .destructive) {
+                    beginNewGame(replacingSavedProgress: true)
+                }
+            } else {
+                Button("시작하기") { beginNewGame() }
             }
             Button("취소", role: .cancel) {}
         } message: {
-            Text("기존 게임 진행과 습득 주문이 초기화되며 되돌릴 수 없습니다. 불러오지 못해 보관 중인 저장도 삭제됩니다. 정상 저장된 클리어 기록과 층 탐방 해금, 설정과 Game Center 업적은 유지됩니다.")
+            Text(newGameNotice)
         }
     }
 
-    private func requestNewGame() {
-        if gameSession.requiresNewGameConfirmation {
-            isConfirmingNewGame = true
-        } else {
-            beginNewGame()
-        }
+    private var newGameNotice: String {
+        let recordNotice = gameCenter.authenticationState.newRunRecordNotice(
+            hasLeaderboardPlayerID: gameCenter.leaderboardPlayerID != nil
+        )
+        guard gameSession.requiresNewGameConfirmation else { return recordNotice }
+        return "기존 게임 진행과 습득 주문이 초기화되며 되돌릴 수 없습니다. 불러오지 못해 보관 중인 저장도 삭제됩니다. 정상 저장된 클리어 기록과 층 탐방 해금, 설정과 Game Center 업적은 유지됩니다.\n\n" + recordNotice
     }
 
     private func postgameButton(_ title: String, icon: String, destination: PostgameDestination) -> some View {

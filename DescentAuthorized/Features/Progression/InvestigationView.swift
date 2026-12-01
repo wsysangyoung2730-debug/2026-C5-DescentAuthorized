@@ -17,6 +17,7 @@ struct InvestigationView: View {
     @State private var coachStep: TutorialCoachStep?
     @State private var isAnchorPulseActive = false
     @State private var completesWhenRecordCloses = false
+    @State private var unsavedClueIDs: Set<String> = []
 
     private var reducesMotion: Bool {
         reduceMotion || appSettings.reducedMotion
@@ -199,6 +200,7 @@ struct InvestigationView: View {
 
     private func spatialCluePanel(_ clue: InvestigationClue, scale: CGFloat) -> some View {
         let isCompleted = inspectedClueIDs.contains(clue.recordID)
+        let needsRetry = unsavedClueIDs.contains(clue.id)
         let width = anchorPanelBaseWidth * scale
         let height = width / 2.196
 
@@ -227,7 +229,7 @@ struct InvestigationView: View {
 
                 HStack(spacing: 10) {
                     Label(
-                        isCompleted ? "조사 완료" : "미조사 · 반응 확인 필요",
+                        isCompleted ? "조사 완료" : (needsRetry ? "기록 저장 실패" : "미조사 · 반응 확인 필요"),
                         systemImage: isCompleted ? "checkmark.circle.fill" : "waveform.path.ecg"
                     )
                     .font(.caption2.weight(.semibold))
@@ -236,10 +238,11 @@ struct InvestigationView: View {
                     Spacer(minLength: 8)
 
                     investigationPlateButton(
-                        title: isCompleted ? "다시 보기" : "조사하기"
+                        title: isCompleted ? "다시 보기" : (needsRetry ? "저장 다시 시도" : "조사하기")
                     ) {
                         reveal(clue)
                     }
+                    .accessibilityIdentifier("investigation.record.\(clue.recordID)")
                 }
             }
             .padding(.leading, width * 0.09)
@@ -445,13 +448,15 @@ struct InvestigationView: View {
     }
 
     private func reveal(_ clue: InvestigationClue) {
+        guard detailClueID == nil, !completesWhenRecordCloses else { return }
         let isNewClue = !inspectedClueIDs.contains(clue.recordID)
-        let willCompleteInvestigation = configuration.completionAction == nil
-            && isNewClue
-            && inspectedClueIDs.count == clues.count - 1
 
         if isNewClue {
-            gameSession.send(.readRecord(clue.recordID))
+            guard gameSession.sendChecked(.readRecord(clue.recordID)) else {
+                unsavedClueIDs.insert(clue.id)
+                return
+            }
+            unsavedClueIDs.remove(clue.id)
         } else {
             gameFeedback.trigger(
                 .recordOpened,
@@ -460,7 +465,8 @@ struct InvestigationView: View {
             )
         }
 
-        completesWhenRecordCloses = willCompleteInvestigation
+        completesWhenRecordCloses = configuration.completionAction == nil
+            && isNewClue && inspectedClueIDs.count == clues.count
 
         withAnimation(reducesMotion ? nil : .spring(response: 0.3, dampingFraction: 0.86)) {
             detailClueID = clue.id
@@ -468,16 +474,17 @@ struct InvestigationView: View {
     }
 
     private func closeClueRecord() {
+        guard detailClueID != nil else { return }
         gameFeedback.playInterface(.back, settings: appSettings.settings)
         withAnimation(reducesMotion ? nil : .easeInOut(duration: 0.18)) {
             detailClueID = nil
         }
 
         guard completesWhenRecordCloses else { return }
-        completesWhenRecordCloses = false
 
         let completionDelay = reducesMotion ? 0 : 0.2
         DispatchQueue.main.asyncAfter(deadline: .now() + completionDelay) {
+            completesWhenRecordCloses = false
             onCompletion?()
         }
     }
