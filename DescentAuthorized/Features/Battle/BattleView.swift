@@ -52,19 +52,48 @@ private enum BattleSpellCardVisualState {
     }
 }
 
+private struct BattleFooterLayout {
+    static let inset: CGFloat = 12
+    static let cardSpacing: CGFloat = 8
+    static let resourceHeight: CGFloat = 34
+    static let rowSpacing: CGFloat = 8
+
+    let logWidth: CGFloat
+    let turnWidth: CGFloat
+    let columnSpacing: CGFloat
+    let handWidth: CGFloat
+    let cardSize: CGSize
+
+    var height: CGFloat {
+        cardSize.height + Self.resourceHeight + Self.rowSpacing + 2 * Self.inset
+    }
+
+    init(contentWidth: CGFloat) {
+        let width = max(0, contentWidth - 2 * Self.inset)
+        logWidth = min(248, width * 0.18)
+        turnWidth = min(184, width * 0.13)
+        columnSpacing = min(16, width * 0.012)
+        handWidth = max(0, width - logWidth - turnWidth - 2 * columnSpacing)
+
+        // Keep the frame artwork at 3:4. Narrower hands scroll within their own column.
+        let slots = CGFloat(LoadoutRules.maximumEquipped)
+        let fittedWidth = (handWidth - (slots - 1) * Self.cardSpacing) / slots
+        let cardWidth = min(132, max(100, fittedWidth))
+        cardSize = CGSize(width: cardWidth, height: cardWidth * 4 / 3)
+    }
+}
+
 private struct BattleTurnEndButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        ZStack {
-            Image(backgroundAssetName(isPressed: configuration.isPressed))
-                .resizable()
-                .scaledToFill()
-
-            configuration.label
-                .foregroundStyle(isEnabled ? DAColor.body : DAColor.secondary)
-        }
-        .contentShape(Rectangle())
+        configuration.label
+            .foregroundStyle(isEnabled ? DAColor.body : DAColor.secondary)
+            .background {
+                Image(backgroundAssetName(isPressed: configuration.isPressed))
+                    .resizable()
+            }
+            .contentShape(Rectangle())
     }
 
     private func backgroundAssetName(isPressed: Bool) -> String {
@@ -434,10 +463,11 @@ struct BattleView: View {
     private func battleContent(_ presentation: BattleUIPresentation) -> some View {
         GeometryReader { proxy in
             let isDefeated = presentation.phase == .defeat
-            let bottomBarHeight: CGFloat = isDefeated ? 0 : 242
             let horizontalContentInset: CGFloat = 18
             let verticalContentInset: CGFloat = 10
             let contentWidth = max(0, proxy.size.width - (horizontalContentInset * 2))
+            let footer = BattleFooterLayout(contentWidth: contentWidth)
+            let bottomBarHeight = isDefeated ? 0 : footer.height
             let inputPanelWidth = min(520, max(390, contentWidth * 0.36))
             let inputPanelHeight = min(390, max(280, inputPanelWidth * 0.76))
             let stageHeight = max(0, proxy.size.height - verticalContentInset * 2 - bottomBarHeight)
@@ -459,7 +489,7 @@ struct BattleView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .padding(.bottom, bottomBarHeight)
 
-                intentTutorialTarget(in: proxy)
+                intentTutorialTarget(in: proxy, stageHeight: stageHeight)
 
                 if !isDefeated {
                     if isBattleScene,
@@ -502,10 +532,8 @@ struct BattleView: View {
                             )
                     }
 
-                    spellBar(presentation, availableWidth: contentWidth - 24)
-                        .frame(height: 218)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 12)
+                    spellBar(presentation, layout: footer)
+                        .padding(BattleFooterLayout.inset)
 
                     if isBattleScene, realitySceneID != nil {
                         // A sibling surface with a real hit-testing hole keeps
@@ -733,9 +761,8 @@ struct BattleView: View {
     }
 
     @ViewBuilder
-    private func intentTutorialTarget(in proxy: GeometryProxy) -> some View {
+    private func intentTutorialTarget(in proxy: GeometryProxy, stageHeight: CGFloat) -> some View {
         if realitySceneID != nil {
-            let stageHeight = max(0, proxy.size.height - 242)
             let focusWidth = min(440, max(300, proxy.size.width * 0.42))
             let focusHeight = max(320, stageHeight - 96)
 
@@ -758,14 +785,9 @@ struct BattleView: View {
 
     private func spellBar(
         _ presentation: BattleUIPresentation,
-        availableWidth: CGFloat
+        layout: BattleFooterLayout
     ) -> some View {
-        let isCompact = availableWidth < 1_100
-        let logWidth: CGFloat = isCompact ? 210 : 248
-        let itemSpacing: CGFloat = isCompact ? 14 : 28
-        let cardWidth = min(132, max(82, (availableWidth - logWidth - 184 - itemSpacing * 2 - 40) / 6))
-
-        return HStack(alignment: .bottom, spacing: itemSpacing) {
+        HStack(alignment: .bottom, spacing: layout.columnSpacing) {
             Group {
                 let step = RecordsBattleGuide.currentStep(in: gameSession.progress, battle: gameSession.battleState)
                 if step == .battleInput || step == .battleLogAndEndTurn {
@@ -774,26 +796,27 @@ struct BattleView: View {
                     battleLogPanel(presentation)
                 }
             }
-            .frame(width: logWidth, height: 176)
+            .frame(width: layout.logWidth, height: layout.cardSize.height)
             .tutorialTarget("battle.log")
 
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: BattleFooterLayout.rowSpacing) {
                 battleResourceBar(presentation)
-                    .frame(height: 42)
+                    .frame(height: BattleFooterLayout.resourceHeight)
 
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
+                    HStack(spacing: BattleFooterLayout.cardSpacing) {
                         ForEach(presentation.spells) { spellState in
-                            spellCard(spellState, width: cardWidth)
+                            spellCard(spellState, size: layout.cardSize)
                         }
                     }
                 }
-                .frame(height: 176)
+                .frame(height: layout.cardSize.height)
             }
+            .frame(width: layout.handWidth)
             .tutorialTarget("battle.resources-and-spells")
 
             turnEndControl(presentation)
-                .frame(width: 184, height: 94, alignment: .bottomTrailing)
+                .frame(width: layout.turnWidth, alignment: .bottomTrailing)
                 .tutorialTarget("battle.turn-end")
         }
     }
@@ -831,7 +854,7 @@ struct BattleView: View {
                 .foregroundStyle(DAColor.magicGlow)
 
             manaMeter(ratio: manaRatio)
-                .frame(minWidth: 80, maxWidth: .infinity)
+                .frame(maxWidth: .infinity)
                 .frame(height: 18)
 
             Text(resourceSummary(presentation, strokes: displayedStrokes))
@@ -920,7 +943,8 @@ struct BattleView: View {
             } label: {
                 Text("턴 종료")
                     .font(.system(size: 18, weight: .semibold, design: .serif))
-                    .frame(width: 176, height: 60)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 60)
             }
             .buttonStyle(BattleTurnEndButtonStyle())
             .disabled(presentation.phase != .playerTurn || gameSession.battleState?.expansion.needsSealChoice == true)
@@ -929,68 +953,63 @@ struct BattleView: View {
     }
 
     private func battleLogPanel(_ presentation: BattleUIPresentation) -> some View {
-        ZStack {
-            Image("BattleLogPanelFrame")
-                .resizable()
-                .scaledToFill()
+        VStack(alignment: .leading, spacing: 8) {
+            Text("전투 기록")
+                .font(.system(size: 15, weight: .semibold, design: .serif))
+                .foregroundStyle(DAColor.body)
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("전투 기록")
-                    .font(.system(size: 15, weight: .semibold, design: .serif))
-                    .foregroundStyle(DAColor.body)
+            Rectangle()
+                .fill(DAColor.gold.opacity(0.32))
+                .frame(height: 1)
 
-                Rectangle()
-                    .fill(DAColor.gold.opacity(0.32))
-                    .frame(height: 1)
-
-                ScrollViewReader { proxy in
-                    ScrollView(.vertical, showsIndicators: false) {
-                        LazyVStack(alignment: .leading, spacing: 6) {
-                            if presentation.recentLogEntries.isEmpty {
-                                Text("· 전투 기록 대기")
-                                    .foregroundStyle(DAColor.secondary)
-                            } else {
-                                ForEach(
-                                    Array(presentation.recentLogEntries.enumerated()),
-                                    id: \.offset
-                                ) { index, entry in
-                                    Text("· \(entry)")
-                                        .foregroundStyle(logColor(for: entry))
-                                        .lineLimit(1)
-                                        .id(index)
-                                }
+            ScrollViewReader { proxy in
+                ScrollView(.vertical, showsIndicators: false) {
+                    LazyVStack(alignment: .leading, spacing: 6) {
+                        if presentation.recentLogEntries.isEmpty {
+                            Text("· 전투 기록 대기")
+                                .foregroundStyle(DAColor.secondary)
+                        } else {
+                            ForEach(
+                                Array(presentation.recentLogEntries.enumerated()),
+                                id: \.offset
+                            ) { index, entry in
+                                Text("· \(entry)")
+                                    .foregroundStyle(logColor(for: entry))
+                                    .lineLimit(1)
+                                    .id(index)
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .mask(alignment: .top) {
-                        VStack(spacing: 0) {
-                            LinearGradient(
-                                colors: presentation.recentLogEntries.count > 5
-                                    ? [.clear, .black]
-                                    : [.black, .black],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                            .frame(height: 14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .mask(alignment: .top) {
+                    VStack(spacing: 0) {
+                        LinearGradient(
+                            colors: presentation.recentLogEntries.count > 5
+                                ? [.clear, .black]
+                                : [.black, .black],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: 14)
 
-                            Color.black
-                        }
-                    }
-                    .gameplayScrollHint()
-                    .onAppear {
-                        scrollBattleLogToLatest(presentation.recentLogEntries, proxy: proxy)
-                    }
-                    .onChange(of: presentation.recentLogEntries.count) { _, _ in
-                        scrollBattleLogToLatest(presentation.recentLogEntries, proxy: proxy)
+                        Color.black
                     }
                 }
+                .gameplayScrollHint()
+                .onAppear {
+                    scrollBattleLogToLatest(presentation.recentLogEntries, proxy: proxy)
+                }
+                .onChange(of: presentation.recentLogEntries.count) { _, _ in
+                    scrollBattleLogToLatest(presentation.recentLogEntries, proxy: proxy)
+                }
             }
-            .font(.caption)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 18)
         }
+        .font(.caption)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 18)
+        .background { Image("BattleLogPanelFrame").resizable() }
         .clipped()
         .accessibilityElement(children: .combine)
     }
@@ -1005,8 +1024,9 @@ struct BattleView: View {
         return DAColor.body.opacity(0.86)
     }
 
-    private func spellCard(_ state: BattleUISpellState, width: CGFloat) -> some View {
+    private func spellCard(_ state: BattleUISpellState, size: CGSize) -> some View {
         let spell = state.spell
+        let width = size.width
         let sealedTurns = gameSession.battleState?.remainingSealTurns(for: spell.id)
 
         return ZStack {
@@ -1033,7 +1053,7 @@ struct BattleView: View {
                         SpellSealVisualOverlay()
                     }
                 }
-                .frame(width: min(56, width - 28), height: 46)
+                .frame(maxWidth: width * 0.43, maxHeight: width * 0.35)
 
                 Text(spell.name)
                     .font(.system(size: 14, weight: .semibold, design: .serif))
@@ -1053,9 +1073,9 @@ struct BattleView: View {
             }
             .multilineTextAlignment(.center)
             .padding(.horizontal, 7)
-            .padding(.top, 35)
-            .padding(.bottom, 11)
-            .frame(width: width, height: 176)
+            .padding(.top, width * 0.27)
+            .padding(.bottom, width * 0.08)
+            .frame(width: width, height: size.height)
             .background(sealedTurns == nil ? Color.clear : Color.black.opacity(0.45))
 
             VStack {
@@ -1064,7 +1084,8 @@ struct BattleView: View {
                     Image(spell.battleScrollBadgeAssetName)
                         .resizable()
                         .scaledToFill()
-                        .frame(width: sealedTurns == nil ? 34 : 22, height: sealedTurns == nil ? 34 : 22)
+                        .frame(width: sealedTurns == nil ? width * 0.26 : 22,
+                               height: sealedTurns == nil ? width * 0.26 : 22)
                         .clipShape(Circle())
                         .overlay {
                             Circle()
@@ -1076,7 +1097,7 @@ struct BattleView: View {
             }
             .padding(sealedTurns == nil ? 10 : 6)
         }
-        .frame(width: width, height: 176)
+        .frame(width: width, height: size.height)
         .overlay {
             if let battle = gameSession.battleState, battle.phase != .victory, battle.phase != .defeat {
                 if sealedTurns == nil, spell.category == .attack, battle.expansion.playerAttackWeakening != nil {

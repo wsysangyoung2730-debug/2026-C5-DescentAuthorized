@@ -366,21 +366,20 @@ struct SpellSealChainsOverlay: View {
 /// Keep the seal and its caption above the glyph; the chains use the full card bounds.
 struct SpellSealVisualOverlay: View {
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .bottom) {
-                SealedCardArtwork.emblem.image
-                    .resizable().scaledToFit()
-                    .frame(width: 44, height: 44)
-                    .position(x: geometry.size.width / 2, y: 32)
+        SealedCardArtwork.emblem.image
+            .resizable().scaledToFit()
+            .frame(maxWidth: 44, maxHeight: 44)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .overlay(alignment: .bottom) {
                 Text("시전 불가")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundStyle(Color(red: 0.84, green: 0.74, blue: 0.91))
-                    .padding(.horizontal, 7).padding(.vertical, 1)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                    .padding(.horizontal, 3).padding(.vertical, 1)
                     .background(.black.opacity(0.8), in: Capsule())
             }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
